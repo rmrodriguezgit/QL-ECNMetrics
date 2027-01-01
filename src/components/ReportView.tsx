@@ -1,4 +1,4 @@
-import { Fragment, useMemo } from 'react';
+import { Fragment, useMemo, useState } from 'react';
 import {
   AlertTriangle,
   ArrowLeft,
@@ -11,6 +11,7 @@ import {
   TrendingDown,
   TrendingUp,
 } from 'lucide-react';
+import { APP_VERSION } from '../engine/catalog';
 import { RegressionChart } from './Charts';
 import { MatrixOLSView } from './MatrixOLSView';
 import { ResultView } from './ResultView';
@@ -420,6 +421,24 @@ export function ReportView({
     [run]
   );
 
+  const [saving, setSaving] = useState(false);
+  const [pdfStatus, setPdfStatus] = useState('');
+  const savePDF = async () => {
+    const bridge = (window as Window & {webkit?: {messageHandlers?: {
+      saveReport?: {postMessage(title:string): Promise<boolean>}
+    }}}).webkit?.messageHandlers?.saveReport;
+    if (!bridge) return window.print();
+    setSaving(true);
+    setPdfStatus('');
+    try {
+      if (await bridge.postMessage(project.title || 'Informe')) setPdfStatus('PDF guardado');
+    } catch (error) {
+      setPdfStatus(error instanceof Error ? error.message : 'No se pudo guardar el PDF.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
   const handleExportMd = () => {
     const md = generateMarkdownReport(project, run);
     const slug = (project.title || 'reporte')
@@ -432,7 +451,7 @@ export function ReportView({
   };
 
   return (
-    <div className="h-full overflow-y-auto bg-[#0b111a] text-[#e4edf5] print:bg-white print:text-[#0f172a]">
+    <div className="report-page h-full overflow-y-auto bg-[#0b111a] text-[#e4edf5] print:bg-white print:text-[#0f172a]">
       <div className="max-w-5xl mx-auto p-5 sm:p-8 space-y-8 print:p-2 print:max-w-none">
         {/* Toolbar (hidden when printing) */}
         <div className="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-[#243549] print:hidden">
@@ -464,15 +483,17 @@ export function ReportView({
             </button>
             <button
               type="button"
-              onClick={() => window.print()}
+              disabled={saving || isRunning}
+              onClick={savePDF}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-[#354c66] bg-[#141f2e] text-xs text-[#e4edf5] hover:border-[#6cc9ac]"
             >
               <Printer className="w-3.5 h-3.5" />
-              Imprimir / PDF
+              {saving ? 'Guardando…' : 'Guardar PDF'}
             </button>
           </div>
         </div>
 
+        {pdfStatus && <p role="status" className="print:hidden text-sm">{pdfStatus}</p>}
         {/* Portada / Cabecera del reporte (como PDF pág. 1) */}
         <header className="space-y-4 pb-5 border-b-2 border-[#e4edf5]/80 print:border-[#0f172a]">
           {project.lesson?.module && (
@@ -917,7 +938,7 @@ export function ReportView({
                       <div className="px-3 py-2 text-xs font-semibold text-[#e4edf5] border-b border-[#1c2b3d] print:text-[#0f172a]">
                         Primeras 6 filas de los datos ({out.dataset.rows.length} totales)
                       </div>
-                      <table className="w-full text-[11px] font-mono tabular-nums">
+                      <table data-preview className="w-full text-[11px] font-mono tabular-nums">
                         <thead className="bg-[#142030] text-[#8fa8c1] print:bg-[#f1f5f9] print:text-[#334155]">
                           <tr>
                             {out.dataset.columns.map((c) => (
@@ -1069,7 +1090,7 @@ export function ReportView({
 
         {/* Pie de página */}
         <footer className="pt-4 border-t border-[#243549] text-[11px] text-[#6e88a1] print:border-[#cbd5e1] print:text-[#64748b]">
-          QL-ECNMetrics · huella {fingerprint} · Los resultados describen la muestra conectada; una asociación no demuestra causalidad.
+          QL-ECNMetrics v{APP_VERSION} · huella {fingerprint} · Los resultados describen la muestra conectada; una asociación no demuestra causalidad.
         </footer>
       </div>
     </div>

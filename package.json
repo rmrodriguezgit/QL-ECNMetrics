@@ -1,7 +1,7 @@
 {
   "name": "ql-ecnmetrics",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.1.1",
   "type": "module",
   "scripts": {
     "dev": "cargo build --release && node --import tsx server.ts",

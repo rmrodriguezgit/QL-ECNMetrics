@@ -669,7 +669,7 @@ export default function App() {
   return (
     <div className="h-screen flex flex-col bg-[#0d141e] text-[#e4edf5] overflow-hidden print:h-auto print:overflow-visible print:bg-white print:text-[#0f172a]">
       <header className="topbar print:hidden">
-        <button className="brand" onClick={()=>setView('studio')}><ChartNoAxesCombined/>QL-ECNMetrics</button>
+        <button className="brand" onClick={()=>setView('studio')}><ChartNoAxesCombined/>QL-ECNMetrics <span className="version">v{APP_VERSION}</span></button>
         <nav aria-label="Secciones">
           {([
             ['studio','Explorar',LayoutDashboard],['canvas','Flujo',Workflow],

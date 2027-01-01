@@ -1,5 +1,7 @@
 import AppKit
 import WebKit
+import PDFKit
+import UniformTypeIdentifiers
 
 final class Desktop: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDelegate, WKDownloadDelegate, WKScriptMessageHandlerWithReply {
     let process = Process()
@@ -16,6 +18,8 @@ final class Desktop: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUI
         let main = NSMenu()
         let app = NSMenu()
         main.addItem(withTitle:"",action:nil,keyEquivalent:"").submenu = app
+        app.addItem(withTitle:"Acerca de QL-ECNMetrics",action:#selector(NSApplication.orderFrontStandardAboutPanel(_:)),keyEquivalent:"")
+        app.addItem(.separator())
         app.addItem(withTitle:"Salir de QL-ECNMetrics",action:#selector(NSApplication.terminate(_:)),keyEquivalent:"q")
         let edit = NSMenu(title:"Edición")
         main.addItem(withTitle:"Edición",action:nil,keyEquivalent:"").submenu = edit
@@ -25,6 +29,7 @@ final class Desktop: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUI
         NSApp.mainMenu = main
         let config = WKWebViewConfiguration()
         config.userContentController.addScriptMessageHandler(self, contentWorld:.page, name:"regression")
+        config.userContentController.addScriptMessageHandler(self, contentWorld:.page, name:"saveReport")
         let script = """
         const originalFetch = window.fetch.bind(window);
         window.fetch = (input,options={}) => {
@@ -42,7 +47,8 @@ final class Desktop: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUI
         web.navigationDelegate = self
         web.uiDelegate = self
         window = NSWindow(contentRect:NSRect(x:0,y:0,width:1330,height:850),styleMask:[.titled,.closable,.resizable,.miniaturizable],backing:.buffered,defer:false)
-        window.title = "QL-ECNMetrics"
+        let version = Bundle.main.object(forInfoDictionaryKey:"CFBundleShortVersionString") as? String ?? ""
+        window.title = "QL-ECNMetrics v" + version
         window.appearance = NSAppearance(named:.darkAqua)
         window.contentMinSize = NSSize(width:1024,height:640)
         window.contentView = web
@@ -73,6 +79,23 @@ final class Desktop: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUI
         guard message.frameInfo.isMainFrame, message.frameInfo.request.url == origin,
               let text = message.body as? String, text.utf8.count <= 4_000_000 else {
             replyHandler(nil,"Entrada de regresión inválida.")
+            return
+        }
+        if message.name == "saveReport" {
+            let panel = NSSavePanel()
+            panel.allowedContentTypes = [.pdf]
+            panel.nameFieldStringValue = String(text.prefix(100)).replacingOccurrences(of:"/",with:"-") + ".pdf"
+            panel.beginSheetModal(for:window) { [self] result in
+                guard result == .OK, let url = panel.url else { replyHandler(false,nil); return }
+                Task { @MainActor in
+                    do {
+                        try await self.writeReport(to:url)
+                        replyHandler(true,nil)
+                    } catch {
+                        replyHandler(nil,error.localizedDescription)
+                    }
+                }
+            }
             return
         }
         DispatchQueue.global(qos:.userInitiated).async {
@@ -136,6 +159,106 @@ final class Desktop: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUI
         alert.addButton(withTitle:"Aceptar")
         alert.addButton(withTitle:"Cancelar")
         completionHandler(alert.runModal() == .alertFirstButtonReturn)
+    }
+    private func writeReport(to url:URL) async throws {
+        let invalid = NSError(domain:"ECNMetrics",code:1,userInfo:[NSLocalizedDescriptionKey:"No se pudo generar el PDF del informe."])
+        // A separate WebKit view keeps the report stable while the user scrolls or resizes.
+        let snapshot = """
+        (() => {
+          const report = document.querySelector('.report-page');
+          if (!report) return null;
+          const css = Array.from(document.styleSheets, sheet =>
+            Array.from(sheet.cssRules, rule => rule.cssText).join(' ')).join(' ');
+          return '<!doctype html><html lang="es"><head><meta charset="utf-8"><style>'+css+
+            '</style></head><body>'+ report.outerHTML +'</body></html>';
+        })()
+        """
+        guard let html = try await web.evaluateJavaScript(snapshot) as? String else { throw invalid }
+        let view = WKWebView(frame:NSRect(x:0,y:0,width:800,height:1100))
+        view.mediaType = "print"
+        view.loadHTMLString(html,baseURL:nil)
+        for _ in 0..<250 {
+            try await Task.sleep(for:.milliseconds(20))
+            if !view.isLoading {break}
+        }
+        // Place page boundaries between rows, lines and charts.
+        let layout = """
+        (() => {
+          const report = document.querySelector('.report-page');
+          if (!report) return null;
+          // Keep the first column as a reference when splitting wide previews.
+          for (const table of report.querySelectorAll('table[data-preview]')) {
+            const count = table.rows[0].cells.length;
+            if (count <= 8) continue;
+            for (let start=1; start<count; start+=7) {
+              const part = table.cloneNode(true);
+              for (const row of part.rows)
+                for (let i=count-1; i>0; i--)
+                  if (i<start || i>=start+7) row.deleteCell(i);
+              table.before(part);
+            }
+            table.remove();
+          }
+          const width = Math.ceil(Math.max(document.body.scrollWidth,800));
+          const limit = Math.floor(width * 770 / 531);
+          const end = Math.ceil(report.getBoundingClientRect().bottom);
+          const blocks = [];
+          function protect(rect) {
+            if (rect.height > 0 && rect.height < limit * .85)
+              blocks.push([Math.floor(rect.top), Math.ceil(rect.bottom)]);
+          }
+          report.querySelectorAll('tr,svg,h1,h2,h3,h4,p,li,figure,footer').forEach(el=>protect(el.getBoundingClientRect()));
+          report.querySelectorAll('svg[role="img"]').forEach(el=>{
+            const wrapper = el.parentElement;
+            const heading = wrapper.previousElementSibling;
+            if(heading && heading.offsetHeight < 70)
+              protect({top:heading.getBoundingClientRect().top,bottom:wrapper.getBoundingClientRect().bottom,
+                       height:wrapper.offsetHeight+heading.offsetHeight});
+          });
+          const walker = document.createTreeWalker(report,NodeFilter.SHOW_TEXT);
+          const range = document.createRange();
+          while(walker.nextNode()){
+            range.selectNodeContents(walker.currentNode);
+            for(const rect of range.getClientRects()) protect(rect);
+          }
+          blocks.sort((a,b)=>b[0]-a[0]);
+          const cuts = [0];
+          let top = 0;
+          while(top < end){
+            let next = Math.min(end,top+limit);
+            if(next < end) for(const [a,b] of blocks)
+              if(a<next && b>next && a>top+limit*.25) next=a;
+            cuts.push(next);
+            top=next;
+          }
+          return [width,...cuts];
+        })()
+        """
+        guard !view.isLoading, let sizes = try await view.evaluateJavaScript(layout) as? [NSNumber],
+              sizes.count >= 3 else {throw invalid}
+        let width = CGFloat(sizes[0].doubleValue)
+        let cuts = sizes.dropFirst().map { CGFloat($0.doubleValue) }
+        let buffer = NSMutableData()
+        var paper = CGRect(x:0,y:0,width:595,height:842)
+        guard let consumer = CGDataConsumer(data:buffer),
+              let context = CGContext(consumer:consumer,mediaBox:&paper,nil) else { throw invalid }
+        for (top,bottom) in zip(cuts,cuts.dropFirst()) {
+            let config = WKPDFConfiguration()
+            config.rect = CGRect(x:0,y:top,width:width,height:bottom-top)
+            let data = try await view.pdf(configuration:config)
+            guard let page = PDFDocument(data:data)?.page(at:0)?.pageRef else {throw invalid}
+            context.beginPDFPage(nil)
+            let scale = 531 / width
+            context.translateBy(x:32,y:806-(bottom-top)*scale)
+            context.scaleBy(x:scale,y:scale)
+            context.clip(to:CGRect(x:0,y:0,width:width,height:bottom-top))
+            context.drawPDFPage(page)
+            context.endPDFPage()
+        }
+        context.closePDF()
+        guard let pdf = PDFDocument(data:buffer as Data), pdf.pageCount == cuts.count-1,
+              pdf.string?.contains("QL-ECNMetrics") == true else { throw invalid }
+        try (buffer as Data).write(to:url,options:.atomic)
     }
     func webView(_ webView:WKWebView, printFrame frame:WKFrameInfo) {
         webView.printOperation(with:.shared).run()
