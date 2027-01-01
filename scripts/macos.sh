@@ -13,6 +13,7 @@ iconutil -c icns build/Icon.iconset -o "$res/Icon.icns"
 cp "$(command -v node)" "$mac/node"
 cp target/release/ecn-fit "$mac/"
 cp package.json "$res/"
+cp native/paginate.js "$res/"
 rsync -a --delete dist/ "$res/dist/"
 node_modules/.bin/esbuild server.ts --bundle --platform=node --format=esm --external:vite --banner:js="import {createRequire} from 'node:module'; const require=createRequire(import.meta.url);" --outfile="$res/server.mjs"
 version=$(node -p 'require("./package.json").version')
@@ -23,7 +24,7 @@ cat > "$app/Contents/Info.plist" <<PLIST
 <key>CFBundleExecutable</key><string>QL-ECNMetrics</string>
 <key>CFBundleIdentifier</key><string>com.rmrodriguezgit.ecnmetrics${ID_SUFFIX:-}</string>
 <key>CFBundleShortVersionString</key><string>$version</string>
-<key>CFBundleVersion</key><string>2</string>
+<key>CFBundleVersion</key><string>3</string>
 <key>CFBundleIconFile</key><string>Icon</string>
 <key>CFBundlePackageType</key><string>APPL</string>
 <key>LSMinimumSystemVersion</key><string>14.0</string>

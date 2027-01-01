@@ -1,6 +1,7 @@
 import AppKit
 import WebKit
 import PDFKit
+import CoreText
 import UniformTypeIdentifiers
 
 final class Desktop: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDelegate, WKDownloadDelegate, WKScriptMessageHandlerWithReply {
@@ -160,6 +161,30 @@ final class Desktop: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUI
         alert.addButton(withTitle:"Cancelar")
         completionHandler(alert.runModal() == .alertFirstButtonReturn)
     }
+    private func drawPageHeaderAndFooter(_ context:CGContext, version:String, page:Int, total:Int) {
+        let teal = CGColor(red:0.02,green:0.43,blue:0.41,alpha:1)
+        let ink = CGColor(red:0.12,green:0.21,blue:0.30,alpha:1)
+        func label(_ text:String, at y:CGFloat, right:Bool = false, bold:Bool = false, size:CGFloat = 9) {
+            let font = NSFont.systemFont(ofSize:size,weight:bold ? .semibold : .regular)
+            let line = CTLineCreateWithAttributedString(NSAttributedString(string:text,attributes:[
+                .font:font, .foregroundColor:NSColor(cgColor:bold ? teal : ink)!
+            ]))
+            let width = CGFloat(CTLineGetTypographicBounds(line,nil,nil,nil))
+            context.textPosition = CGPoint(x:right ? 559-width : 36,y:y)
+            CTLineDraw(line,context)
+        }
+        context.saveGState()
+        context.setFillColor(CGColor(gray:0.83,alpha:1))
+        for y: CGFloat in [46,797] { context.fill(CGRect(x:36,y:y,width:523,height:0.6)) }
+        context.setFillColor(teal)
+        context.fill(CGRect(x:36,y:797,width:46,height:2))
+        label("QL-ECNMetrics",at:808,bold:true,size:11)
+        label("INFORME ECONOMÉTRICO",at:809,right:true,size:8)
+        label("QL-ECNMetrics  ·  v" + version,at:28)
+        label("Página \(page) de \(total)",at:28,right:true,bold:true)
+        context.restoreGState()
+    }
+
     private func writeReport(to url:URL) async throws {
         let invalid = NSError(domain:"ECNMetrics",code:1,userInfo:[NSLocalizedDescriptionKey:"No se pudo generar el PDF del informe."])
         // A separate WebKit view keeps the report stable while the user scrolls or resizes.
@@ -181,59 +206,11 @@ final class Desktop: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUI
             try await Task.sleep(for:.milliseconds(20))
             if !view.isLoading {break}
         }
-        // Place page boundaries between rows, lines and charts.
-        let layout = """
-        (() => {
-          const report = document.querySelector('.report-page');
-          if (!report) return null;
-          // Keep the first column as a reference when splitting wide previews.
-          for (const table of report.querySelectorAll('table[data-preview]')) {
-            const count = table.rows[0].cells.length;
-            if (count <= 8) continue;
-            for (let start=1; start<count; start+=7) {
-              const part = table.cloneNode(true);
-              for (const row of part.rows)
-                for (let i=count-1; i>0; i--)
-                  if (i<start || i>=start+7) row.deleteCell(i);
-              table.before(part);
-            }
-            table.remove();
-          }
-          const width = Math.ceil(Math.max(document.body.scrollWidth,800));
-          const limit = Math.floor(width * 770 / 531);
-          const end = Math.ceil(report.getBoundingClientRect().bottom);
-          const blocks = [];
-          function protect(rect) {
-            if (rect.height > 0 && rect.height < limit * .85)
-              blocks.push([Math.floor(rect.top), Math.ceil(rect.bottom)]);
-          }
-          report.querySelectorAll('tr,svg,h1,h2,h3,h4,p,li,figure,footer').forEach(el=>protect(el.getBoundingClientRect()));
-          report.querySelectorAll('svg[role="img"]').forEach(el=>{
-            const wrapper = el.parentElement;
-            const heading = wrapper.previousElementSibling;
-            if(heading && heading.offsetHeight < 70)
-              protect({top:heading.getBoundingClientRect().top,bottom:wrapper.getBoundingClientRect().bottom,
-                       height:wrapper.offsetHeight+heading.offsetHeight});
-          });
-          const walker = document.createTreeWalker(report,NodeFilter.SHOW_TEXT);
-          const range = document.createRange();
-          while(walker.nextNode()){
-            range.selectNodeContents(walker.currentNode);
-            for(const rect of range.getClientRects()) protect(rect);
-          }
-          blocks.sort((a,b)=>b[0]-a[0]);
-          const cuts = [0];
-          let top = 0;
-          while(top < end){
-            let next = Math.min(end,top+limit);
-            if(next < end) for(const [a,b] of blocks)
-              if(a<next && b>next && a>top+limit*.25) next=a;
-            cuts.push(next);
-            top=next;
-          }
-          return [width,...cuts];
-        })()
-        """
+        let printableWidth: CGFloat = 523
+        let printableHeight: CGFloat = 736
+        guard let script = Bundle.main.url(forResource:"paginate",withExtension:"js") else { throw invalid }
+        let layout = "const printableWidth=\(printableWidth), printableHeight=\(printableHeight);\n"
+            + (try String(contentsOf:script,encoding:.utf8))
         guard !view.isLoading, let sizes = try await view.evaluateJavaScript(layout) as? [NSNumber],
               sizes.count >= 3 else {throw invalid}
         let width = CGFloat(sizes[0].doubleValue)
@@ -242,14 +219,16 @@ final class Desktop: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUI
         var paper = CGRect(x:0,y:0,width:595,height:842)
         guard let consumer = CGDataConsumer(data:buffer),
               let context = CGContext(consumer:consumer,mediaBox:&paper,nil) else { throw invalid }
-        for (top,bottom) in zip(cuts,cuts.dropFirst()) {
+        let version = Bundle.main.object(forInfoDictionaryKey:"CFBundleShortVersionString") as? String ?? ""
+        for (index, (top,bottom)) in zip(cuts,cuts.dropFirst()).enumerated() {
             let config = WKPDFConfiguration()
             config.rect = CGRect(x:0,y:top,width:width,height:bottom-top)
             let data = try await view.pdf(configuration:config)
             guard let page = PDFDocument(data:data)?.page(at:0)?.pageRef else {throw invalid}
             context.beginPDFPage(nil)
-            let scale = 531 / width
-            context.translateBy(x:32,y:806-(bottom-top)*scale)
+            drawPageHeaderAndFooter(context, version:version, page:index+1, total:cuts.count-1)
+            let scale = min(printableWidth / width, printableHeight / (bottom-top))
+            context.translateBy(x:(paper.width-width*scale)/2,y:789-(bottom-top)*scale)
             context.scaleBy(x:scale,y:scale)
             context.clip(to:CGRect(x:0,y:0,width:width,height:bottom-top))
             context.drawPDFPage(page)

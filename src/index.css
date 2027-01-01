@@ -241,3 +241,28 @@ button:disabled {opacity:.4}
   .report-page svg[role="img"] {background-color:#0d1520 !important}
   .report-page table + table {margin-top:12px}
 }
+
+@media print {
+  .report-page {font-family:-apple-system,system-ui,sans-serif; font-variant-numeric:tabular-nums}
+  .report-page > div {padding:2px 0 !important}
+  .report-page header {border-color:#bbd5d5 !important;padding-bottom:16px}
+  .report-page header h1 {font-size:34px;line-height:1.16;letter-spacing:-1px;color:#102e42 !important}
+  .report-page header .grid {grid-template-columns:1.4fr 1fr .85fr 1.45fr;gap:16px}
+  .report-page header .grid span:first-child {
+    display:block;font-size:10px;letter-spacing:1px;font-weight:650;text-transform:uppercase;
+    color:#086863 !important;margin-bottom:4px
+  }
+  .report-page h2 {font-size:19px;line-height:1.35;color:#103950 !important;letter-spacing:-.3px}
+  .report-page h3 {font-size:19px;color:#12354b !important}
+  .report-page article > div:first-child > span:first-child {
+    background:#ddf3ef !important;color:#065d58 !important;border-color:transparent !important
+  }
+  .report-page :is(p,li) {line-height:1.55}
+  .report-page :is(table,figure,svg,img) {break-inside:avoid}
+  .report-page :is(td,th) {padding:6px 8px;border-bottom:1px solid #d9e3eb;line-height:1.36}
+  .report-page thead th {background:#e2eff0 !important;color:#104b54 !important;font-weight:650}
+  .report-page tbody tr:nth-child(even) td {background:#f5f8fa !important}
+  .report-page :is(.rounded-xl,.rounded-lg,.rounded-md) {border-color:#cad9e1 !important;border-radius:5px}
+  .report-page .overflow-x-auto {border:0 !important}
+  .report-page footer {font-size:11px;line-height:1.45;color:#445f72 !important}
+}

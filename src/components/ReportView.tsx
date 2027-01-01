@@ -329,7 +329,7 @@ function RegressionStepReport({ step, model }: { step: ReportStep; model: Regres
           )}
 
           {/* Gráfico OLS con IC 95%, residuos vs y^ y distribución */}
-          <div className="rounded-lg border border-[#1f3145] bg-[#0d1520] p-3 print:bg-white print:border-[#cbd5e1]">
+          <div data-report-charts className="rounded-lg border border-[#1f3145] bg-[#0d1520] p-3 print:bg-white print:border-[#cbd5e1]">
             <RegressionChart data={model} />
           </div>
 
@@ -895,7 +895,9 @@ export function ReportView({
                     Paso {step.index}
                   </span>
                   <h3 className="text-lg font-bold text-[#f1f5f9] print:text-[#0f172a]">{step.title}</h3>
-                  <span className="text-xs text-[#7fa0be]">{step.toolLabel}</span>
+                  {step.title !== step.toolLabel && (
+                    <span className="text-xs text-[#7fa0be]">{step.toolLabel}</span>
+                  )}
                 </div>
 
                 <div className="space-y-1 text-xs leading-relaxed text-[#b8cce1] print:text-[#334155]">

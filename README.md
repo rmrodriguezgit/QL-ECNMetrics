@@ -1,13 +1,13 @@
 # QL-ECNMetrics
 
-Laboratorio de econometría para macOS en español. La versión 0.1.1 combina un panel interactivo de regresión con un editor de 88 herramientas y 42 recorridos.
+Laboratorio de econometría para macOS en español. La versión 0.1.2 combina un panel interactivo de regresión con un editor de 88 herramientas y 42 recorridos.
 
 ## Primer análisis
 
 1. Abre QL-ECNMetrics.app y entra en **Explorar**. El ejemplo inicial simula 120 observaciones de ingreso y consumo.
 2. Elige **Importar CSV** para usar datos propios. El panel admite hasta 2 MB y 50 000 pares numéricos, con encabezados únicos, punto decimal y separadores de coma, tabulador o punto y coma. Revisa el número de filas omitidas. El gráfico muestrea los puntos cuando hay más de 1 800 pares. La estimación usa todos los pares válidos.
 3. Selecciona la respuesta Y y la explicativa X. Alterna entre ajuste y residuos. **Crear flujo** lleva la muestra al editor con descriptivos, regresión, dispersión y diagnósticos.
-4. Consulta **Resultados** e **Informe**. En **Informe**, pulsa **Guardar PDF** y elige una carpeta. La app exporta el informe en A4 con gráficos y texto seleccionable. Puedes comprobar la versión en la barra superior y en el pie del PDF. Guarda desde **Proyectos** antes de salir. Exporta JSON para conservar una copia independiente. Los proyectos con CSV pueden incluir los datos originales.
+4. Consulta **Resultados** e **Informe**. En **Informe**, pulsa **Guardar PDF** y elige una carpeta. La app exporta el informe en A4 con texto seleccionable y numeración «Página X de Y». Las tablas y los gráficos pasan a la página siguiente si falta espacio. Las tablas más altas que una página se dividen por filas completas y repiten los encabezados. Las vistas previas de más de ocho columnas repiten la primera columna en cada grupo. Puedes comprobar la versión en la barra superior y en el pie del PDF. Guarda desde **Proyectos** antes de salir. Exporta JSON para conservar una copia independiente. Los proyectos con CSV pueden incluir los datos originales.
 
 ## Compilar en un Mac
 
