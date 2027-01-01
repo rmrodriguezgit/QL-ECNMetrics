@@ -1,0 +1,130 @@
+[
+  {
+    "id": "fin-01-econometria-series-spy",
+    "module": "FIN01",
+    "title": "Econometría Financiera: ADF/KPSS, Rendimientos y ARIMA (SPY)",
+    "category": "Finanzas",
+    "description": "Ciclo completo de econometría financiera sobre SPY: rendimientos simple, logarítmico y RLA, split cronológico TR/VA/TE, estacionariedad conjunta ADF + KPSS, ARIMA(1) y OLS.",
+    "tools": ["Datos OHLCV", "Rendimiento simple", "Rendimiento log", "RLA", "Dividir muestra (TR/VA/TE)", "Estacionariedad (ADF/KPSS)", "AR(p)", "OLS"],
+    "project": {
+      "schema_version": "1.0.0",
+      "title": "FIN01 · Econometría Financiera (SPY)",
+      "nodes": [
+        { "id": "src", "type": "ohlcv", "node_version": "1.0.0", "label": "OHLCV SPY", "parameters": { "ticker": "SPY", "interval": "1d", "start": "2023-01-01", "end": "2026-01-01", "bars": 520 }, "position": { "x": 30, "y": 170 }, "visible": false },
+        { "id": "r_simp", "type": "simple_return", "node_version": "1.0.0", "label": "Rend. Simple", "parameters": { "column": "Close", "periods": 1, "nan_policy": "keep", "shift_features": "false" }, "position": { "x": 270, "y": 170 }, "visible": false },
+        { "id": "r_log", "type": "log_return", "node_version": "1.0.0", "label": "Rend. Logarítmico", "parameters": { "column": "Close", "periods": 1, "nan_policy": "keep", "shift_features": "false" }, "position": { "x": 510, "y": 170 }, "visible": true },
+        { "id": "rla", "type": "cumulative_log_return", "node_version": "1.0.0", "label": "RLA Acumulado", "parameters": { "column": "log_return", "price_col": "Close", "window": 0, "nan_policy": "keep", "shift_features": "false" }, "position": { "x": 750, "y": 170 }, "visible": true },
+        { "id": "split", "type": "split", "node_version": "1.0.0", "label": "Split TR/VA/TE", "parameters": { "train_ratio": 0.7, "val_ratio": 0.15 }, "position": { "x": 990, "y": 170 }, "visible": false },
+        { "id": "adf_px", "type": "unit_root", "node_version": "1.0.0", "label": "ADF/KPSS Precio", "parameters": { "column": "Close" }, "position": { "x": 1240, "y": 20 }, "visible": true },
+        { "id": "adf_ret", "type": "unit_root", "node_version": "1.0.0", "label": "ADF/KPSS Log-Ret", "parameters": { "column": "log_return" }, "position": { "x": 1240, "y": 150 }, "visible": true },
+        { "id": "ar", "type": "arima", "node_version": "1.0.0", "label": "AR(1) Log-Ret", "parameters": { "column": "log_return", "p": 1, "horizon": 5 }, "position": { "x": 1240, "y": 280 }, "visible": true },
+        { "id": "ols", "type": "ols", "node_version": "1.0.0", "label": "OLS Log vs Simple", "parameters": { "x": "simple_return", "y": "log_return", "covariance": "HC3", "goodness_of_fit": "show" }, "position": { "x": 1240, "y": 410 }, "visible": true }
+      ],
+      "edges": [
+        { "id": "e1", "source": "src", "target": "r_simp", "source_port": "data", "target_port": "data" },
+        { "id": "e2", "source": "r_simp", "target": "r_log", "source_port": "data", "target_port": "data" },
+        { "id": "e3", "source": "r_log", "target": "rla", "source_port": "data", "target_port": "data" },
+        { "id": "e4", "source": "rla", "target": "split", "source_port": "data", "target_port": "data" },
+        { "id": "e5", "source": "split", "target": "adf_px", "source_port": "data", "target_port": "data" },
+        { "id": "e6", "source": "split", "target": "adf_ret", "source_port": "data", "target_port": "data" },
+        { "id": "e7", "source": "split", "target": "ar", "source_port": "data", "target_port": "data" },
+        { "id": "e8", "source": "split", "target": "ols", "source_port": "data", "target_port": "data" }
+      ],
+      "lesson": {
+        "module": "FIN01",
+        "title": "Estacionariedad conjunta (ADF / KPSS) y rendimientos financieros",
+        "objective": "Contrastar la no estacionariedad del precio frente a la estacionariedad del rendimiento logarítmico sobre un split cronológico estricto TR/VA/TE.",
+        "references": ["B14", "B16"],
+        "steps": [
+          { "node_id": "adf_px", "title": "Precio en niveles", "instruction": "Revisa ADF y KPSS sobre Close.", "expected": "Evidencia de raíz unitaria / no estacionariedad en niveles.", "question": "¿Por qué no conviene ajustar OLS directamente sobre precios en niveles?" },
+          { "node_id": "adf_ret", "title": "Rendimiento logarítmico", "instruction": "Compara ADF y KPSS sobre log_return.", "expected": "ADF rechaza raíz unitaria y KPSS no rechaza estacionariedad.", "question": "¿Qué ventaja aditiva ofrece el RLA frente al rendimiento simple acumulado?" },
+          { "node_id": "ar", "title": "Pronóstico AR(1)", "instruction": "Evalúa los coeficientes autorregresivos y bandas de pronóstico.", "expected": "Proceso estacionario con baja persistencia diaria.", "question": "¿Cómo se relaciona este resultado con la hipótesis de eficiencia débil?" }
+        ]
+      }
+    }
+  },
+  {
+    "id": "fin-02-estrategia-hibrida-qqq",
+    "module": "FIN02",
+    "title": "Estrategia Técnica Híbrida: EMA/SMA + RSI + VWAP + Volumen + Velas (QQQ)",
+    "category": "Análisis Técnico",
+    "description": "Pipeline institucional completo con cruce híbrido EMA(9)/SMA(21), filtro de momentum RSI(14), precio justo VWAP, indicadores de volumen (OBV, Volume Ratio, MFI) y detección vectorizada de velas japonesas.",
+    "tools": ["Datos OHLCV", "Cruce EMA/SMA", "RSI Wilder", "VWAP", "Volumen (OBV/MFI)", "Velas Japonesas"],
+    "project": {
+      "schema_version": "1.0.0",
+      "title": "FIN02 · Estrategia Técnica Híbrida (QQQ)",
+      "nodes": [
+        { "id": "src", "type": "ohlcv", "node_version": "1.0.0", "label": "OHLCV QQQ", "parameters": { "ticker": "QQQ", "interval": "1d", "start": "2023-06-01", "end": "2026-01-01", "bars": 520 }, "position": { "x": 30, "y": 170 }, "visible": false },
+        { "id": "ma", "type": "ma_crossover", "node_version": "1.0.0", "label": "EMA(9) / SMA(21)", "parameters": { "column": "Close", "fast_type": "EMA", "fast_window": 9, "slow_type": "SMA", "slow_window": 21, "nan_policy": "keep", "shift_features": "false" }, "position": { "x": 270, "y": 170 }, "visible": true },
+        { "id": "rsi", "type": "rsi", "node_version": "1.0.0", "label": "RSI(14) Wilder", "parameters": { "column": "Close", "window": 14, "overbought": 70, "oversold": 30, "nan_policy": "keep", "shift_features": "false" }, "position": { "x": 510, "y": 170 }, "visible": true },
+        { "id": "vwap", "type": "vwap", "node_version": "1.0.0", "label": "VWAP(20)", "parameters": { "window": 20, "nan_policy": "keep", "shift_features": "false" }, "position": { "x": 750, "y": 170 }, "visible": true },
+        { "id": "vol", "type": "volume_indicators", "node_version": "1.0.0", "label": "OBV / Ratio / MFI", "parameters": { "window": 20, "mfi_window": 14, "nan_policy": "keep", "shift_features": "false" }, "position": { "x": 990, "y": 170 }, "visible": true },
+        { "id": "pat", "type": "candlestick_patterns", "node_version": "1.0.0", "label": "Velas Japonesas", "parameters": { "doji_ratio": 0.1, "shadow_mult": 2, "nan_policy": "keep", "shift_features": "false" }, "position": { "x": 1230, "y": 170 }, "visible": true }
+      ],
+      "edges": [
+        { "id": "e1", "source": "src", "target": "ma", "source_port": "data", "target_port": "data" },
+        { "id": "e2", "source": "ma", "target": "rsi", "source_port": "data", "target_port": "data" },
+        { "id": "e3", "source": "rsi", "target": "vwap", "source_port": "data", "target_port": "data" },
+        { "id": "e4", "source": "vwap", "target": "vol", "source_port": "data", "target_port": "data" },
+        { "id": "e5", "source": "vol", "target": "pat", "source_port": "data", "target_port": "data" }
+      ],
+      "lesson": {
+        "module": "FIN02",
+        "title": "Confluencia técnica multifactorial sin sobreoperación",
+        "objective": "Combinar tendencia híbrida (EMA/SMA), momentum (RSI), referencia institucional (VWAP), confirmación de volumen y patrones de velas japonesas.",
+        "references": ["TA02", "TA03"],
+        "steps": [
+          { "node_id": "ma", "title": "Régimen de tendencia", "instruction": "Revisa ma_regime (+1/-1) y las señales de cruce EMA(9)/SMA(21).", "expected": "Menos retraso en giros que un cruce SMA/SMA puro.", "question": "¿Por qué se filtra una señal alcista si RSI ya está en sobrecompra (>70)?" },
+          { "node_id": "vwap", "title": "Ancla institucional VWAP", "instruction": "Evalúa si Close opera por encima o debajo de VWAP(20).", "expected": "Confirmación direccional ponderada por volumen.", "question": "¿Qué riesgo hay al operar rupturas con Volume Ratio < 1.0?" },
+          { "node_id": "pat", "title": "Acción del precio (Velas)", "instruction": "Inspecciona Doji, Hammer, Engulfing y Morning/Evening Star.", "expected": "Conteo vectorizado alcista (+1) y bajista (-1).", "question": "¿Cómo activarías anti-leakage antes de conectar estas columnas a un modelo ML?" }
+        ]
+      }
+    }
+  },
+  {
+    "id": "fin-03-dl-regresion-msft",
+    "module": "FIN03",
+    "title": "DL por Capas (Regresión): Dense(64, ReLU) → Dense(32, GELU) → Linear (MSFT)",
+    "category": "ML · DL · RL · QL",
+    "description": "Pronóstico de rendimiento logarítmico futuro (t+1) mediante red neuronal modular por capas con escalador anti-leakage solo en TR, inspección de activaciones, AdamW + Early Stopping, MAE/MSE/RMSE/R² y semáforo de sobreajuste/subajuste.",
+    "tools": ["Datos OHLCV", "Rendimiento log", "RSI", "Bollinger", "Input Layer", "Hidden Dense", "Output Linear", "AdamW", "Evaluador TR/VA/TE"],
+    "project": {
+      "schema_version": "1.0.0",
+      "title": "FIN03 · DL Regresión por Capas (MSFT)",
+      "nodes": [
+        { "id": "src", "type": "ohlcv", "node_version": "1.0.0", "label": "OHLCV MSFT", "parameters": { "ticker": "MSFT", "interval": "1d", "start": "2023-01-01", "end": "2026-01-01", "bars": 520 }, "position": { "x": 30, "y": 170 }, "visible": false },
+        { "id": "ret", "type": "log_return", "node_version": "1.0.0", "label": "Log-Return", "parameters": { "column": "Close", "periods": 1, "nan_policy": "keep", "shift_features": "false" }, "position": { "x": 260, "y": 170 }, "visible": false },
+        { "id": "rsi", "type": "rsi", "node_version": "1.0.0", "label": "RSI(14)", "parameters": { "column": "Close", "window": 14, "overbought": 70, "oversold": 30, "nan_policy": "keep", "shift_features": "false" }, "position": { "x": 490, "y": 170 }, "visible": false },
+        { "id": "bb", "type": "bollinger_bands", "node_version": "1.0.0", "label": "Bollinger(20)", "parameters": { "column": "Close", "window": 20, "num_std": 2, "nan_policy": "drop", "shift_features": "false" }, "position": { "x": 720, "y": 170 }, "visible": false },
+        { "id": "inp", "type": "ml_input", "node_version": "1.0.0", "label": "Entrada (TR Scaler)", "parameters": { "target": "log_return", "features": "log_return,rsi_value,bb_width,bb_pct_b", "task": "regression", "target_shift": "next", "lags": 2, "poly_degree": 1, "split_mode": "chronological", "train_ratio": 0.7, "val_ratio": 0.15, "scaler": "StandardScaler", "seed": 42 }, "position": { "x": 960, "y": 170 }, "visible": true },
+        { "id": "h1", "type": "ml_hidden", "node_version": "1.0.0", "label": "Dense(64, ReLU)", "parameters": { "layer_type": "Dense", "units": 64, "activation": "ReLU", "dropout": 0.2, "norm": "LayerNorm", "l1": 0, "l2": 0.001, "enabled": "true", "seed": 42 }, "position": { "x": 1200, "y": 170 }, "visible": true },
+        { "id": "h2", "type": "ml_hidden", "node_version": "1.0.0", "label": "Dense(32, GELU)", "parameters": { "layer_type": "Dense", "units": 32, "activation": "GELU", "dropout": 0.1, "norm": "None", "l1": 0, "l2": 0.001, "enabled": "true", "seed": 77 }, "position": { "x": 1440, "y": 170 }, "visible": true },
+        { "id": "out", "type": "ml_output", "node_version": "1.0.0", "label": "Salida Linear", "parameters": { "output_mode": "regression", "activation": "Linear", "threshold": 0.5, "optimize_threshold": "false", "horizon": 1 }, "position": { "x": 1680, "y": 170 }, "visible": false },
+        { "id": "opt", "type": "ml_optimizer", "node_version": "1.0.0", "label": "AdamW + EarlyStop", "parameters": { "optimizer": "AdamW", "learning_rate": 0.005, "weight_decay": 0.001, "batch_size": 32, "epochs": 35, "scheduler": "CosineAnnealing", "early_stopping": 8, "seed": 42 }, "position": { "x": 1920, "y": 170 }, "visible": true },
+        { "id": "eval", "type": "ml_evaluator", "node_version": "1.0.0", "label": "Evaluador TR/VA/TE", "parameters": { "overfit_gap_pct": 25 }, "position": { "x": 2160, "y": 170 }, "visible": true }
+      ],
+      "edges": [
+        { "id": "e1", "source": "src", "target": "ret", "source_port": "data", "target_port": "data" },
+        { "id": "e2", "source": "ret", "target": "rsi", "source_port": "data", "target_port": "data" },
+        { "id": "e3", "source": "rsi", "target": "bb", "source_port": "data", "target_port": "data" },
+        { "id": "e4", "source": "bb", "target": "inp", "source_port": "data", "target_port": "data" },
+        { "id": "e5", "source": "inp", "target": "h1", "source_port": "pipeline", "target_port": "pipeline" },
+        { "id": "e6", "source": "h1", "target": "h2", "source_port": "pipeline", "target_port": "pipeline" },
+        { "id": "e7", "source": "h2", "target": "out", "source_port": "pipeline", "target_port": "pipeline" },
+        { "id": "e8", "source": "out", "target": "opt", "source_port": "pipeline", "target_port": "pipeline" },
+        { "id": "e9", "source": "opt", "target": "eval", "source_port": "pipeline", "target_port": "pipeline" }
+      ],
+      "lesson": {
+        "module": "FIN03",
+        "title": "Deep Learning modular para regresión financiera",
+        "objective": "Construir, inspeccionar y auditar una red neuronal por capas separadas para pronosticar rendimientos futuros con diagnóstico de sobreajuste/subajuste.",
+        "references": ["ML01", "ML02"],
+        "steps": [
+          { "node_id": "inp", "title": "Auditoría anti-leakage", "instruction": "Verifica que StandardScaler se ajusta exclusivamente sobre TR y target_shift=next.", "expected": "Cero valores NaN y separación temporal estricta.", "question": "¿Por qué calcular media/desviación sobre toda la serie invalidaría el backtest?" },
+          { "node_id": "h1", "title": "Modo Partitura (Capa 1)", "instruction": "Inspecciona el histograma de activaciones, neuronas muertas y representación latente 2D.", "expected": "Distribución equilibrada con Dropout 0.2 y LayerNorm.", "question": "¿Qué indica un porcentaje alto de neuronas muertas en ReLU?" },
+          { "node_id": "eval", "title": "Semáforo TR / VA / TE", "instruction": "Revisa MAE, MSE, RMSE, R², Exactitud Direccional y Sharpe frente a la curva TR vs VA.", "expected": "Diagnóstico automático (Sobreajuste / Subajuste / Buen ajuste).", "question": "¿Qué hiperparámetro ajustarías primero si el semáforo marca sobreajuste?" }
+        ]
+      }
+    }
+  }
+]

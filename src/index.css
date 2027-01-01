@@ -1,0 +1,224 @@
+@import "tailwindcss";
+@import "@xyflow/react/dist/style.css";
+
+@layer base {
+  :root {
+    --font-display: 'Plus Jakarta Sans', system-ui, sans-serif;
+    --font-body: 'DM Sans', system-ui, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+
+    --canvas-bg: #0d141e;
+    --surface-1: #121c2a;
+    --surface-2: #172334;
+    --surface-3: #1e2d42;
+    --border-subtle: #243549;
+    --border-strong: #354c66;
+    --text-primary: #e4edf5;
+    --text-secondary: #98b0c7;
+    --text-muted: #6e88a1;
+    --accent-emerald: #6cc9ac;
+    --accent-emerald-dim: #1c3a32;
+    --accent-ols: #facc15;
+    --accent-blue: #60a5fa;
+    --accent-violet: #a78bfa;
+    --accent-amber: #f59e0b;
+    --accent-rose: #f87171;
+  }
+
+  * {
+    box-sizing: border-box;
+  }
+
+  html,
+  body,
+  #root {
+    height: 100%;
+    margin: 0;
+    background: var(--canvas-bg);
+    color: var(--text-primary);
+    font-family: var(--font-body);
+  }
+
+  h1, h2, h3, h4 {
+    font-family: var(--font-display);
+    text-wrap: balance;
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .font-mono {
+    font-family: var(--font-mono);
+  }
+}
+
+/* React Flow visual customization matching QuantLabs studio */
+.react-flow__background {
+  background-color: var(--canvas-bg) !important;
+}
+
+.react-flow__controls {
+  background: var(--surface-1) !important;
+  border: 1px solid var(--border-subtle) !important;
+  border-radius: 8px !important;
+  overflow: hidden;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35) !important;
+}
+
+.react-flow__controls-button {
+  background: var(--surface-1) !important;
+  border-bottom: 1px solid var(--border-subtle) !important;
+  color: var(--text-secondary) !important;
+  fill: var(--text-secondary) !important;
+  width: 28px !important;
+  height: 28px !important;
+}
+
+.react-flow__controls-button:hover {
+  background: var(--surface-2) !important;
+  color: var(--text-primary) !important;
+  fill: var(--text-primary) !important;
+}
+
+.react-flow__controls-button:last-child {
+  border-bottom: none !important;
+}
+
+.react-flow__minimap {
+  background: var(--surface-1) !important;
+  border: 1px solid var(--border-subtle) !important;
+  border-radius: 8px !important;
+}
+
+.react-flow__edge-path {
+  stroke: #496785;
+  stroke-width: 1.75;
+}
+
+.react-flow__edge.selected .react-flow__edge-path,
+.react-flow__edge:hover .react-flow__edge-path {
+  stroke: var(--accent-emerald);
+  stroke-width: 2.25;
+}
+
+.react-flow__handle {
+  width: 11px !important;
+  height: 11px !important;
+  border: 2px solid #0d141e !important;
+  transition: transform 150ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.react-flow__handle:hover {
+  transform: scale(1.25);
+}
+
+.react-flow__attribution {
+  background: transparent !important;
+  color: #546e88 !important;
+  font-size: 9px !important;
+  opacity: 0.65;
+}
+
+.react-flow__attribution a {
+  color: #6e88a1 !important;
+}
+
+/* Custom thin scrollbars */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #283a50;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #38516e;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@media print {
+  html,
+  body,
+  #root {
+    height: auto !important;
+    overflow: visible !important;
+    background: #ffffff !important;
+    color: #0f172a !important;
+  }
+}
+
+:root { color-scheme:dark; --line:#273444; --dim:#95a8bd; --mint:#79e2c8 }
+button:not(:disabled),select,.action {cursor:pointer}
+button:disabled {opacity:.4}
+:focus-visible {outline:2px solid var(--mint);outline-offset:2px}
+@media screen {
+.topbar,.topbar nav,.topbar button,.action,.row,.headline,.studio h2,.reset,.legend {
+  display:flex;align-items:center;gap:8px
+}
+.topbar,.row,.headline {justify-content:space-between}
+.topbar {height:62px;flex:none;background:#111a26;padding:0 24px;border-bottom:1px solid var(--line)}
+.brand {font-size:16px;letter-spacing:-.5px;font-weight:650}
+.brand svg {color:var(--mint);width:27px;height:27px}
+.topbar nav {gap:3px}
+.topbar nav button,.switch button {border-radius:8px;font-size:13px;color:#aab9cb;padding:8px 12px;font-weight:500}
+.topbar nav button:hover,.switch button:hover,.action:hover {background:#263449;color:white}
+.topbar nav [aria-current] {color:#86ebd1;background:#1d3938}
+.local,.reset {font-size:12px;color:var(--mint)}
+.studio {height:100%;overflow:auto;background:radial-gradient(ellipse at top left,#142634,transparent 54%),#0c131d;font-size:13px;color:var(--dim)}
+.desk {max-width:1400px;margin:auto;padding:30px 4% 50px}
+.headline {margin-bottom:20px}
+.studio small {font-size:10px;font-weight:650;letter-spacing:1.8px;color:var(--mint)}
+.studio h1 {font-size:clamp(23px,2.2vw,32px);font-weight:600;color:#f3f6fb;letter-spacing:-.9px;margin-top:4px;overflow-wrap:anywhere}
+.action {justify-content:center;background:#1a2839;color:#e1e9f3;font-weight:570;border:1px solid #364659;border-radius:9px;padding:10px 16px;font-size:13px;white-space:nowrap}
+.primary {background:var(--mint);color:#092721;border:none}
+.primary:hover {color:#092721;background:#9af3de}
+.work {display:grid;grid-template-columns:minmax(0,1fr) clamp(260px,23vw,320px);gap:18px}
+.studio section {padding:22px 24px;background:#121c29;border:1px solid var(--line);border-radius:16px;min-width:0}
+.studio h2 {color:#eef3fb;font-size:16px;font-weight:590;letter-spacing:-.25px;gap:10px}
+.studio h2 svg {width:18px;color:#9eacc3}
+.switch {background:#0b131e;padding:3px;border-radius:10px}
+.switch button {padding:5px 14px;font-size:12px}
+.switch [aria-pressed=true] {background:#283749;color:#fff}
+.stats {display:grid;grid-template-columns:repeat(4,1fr);margin:23px 0 12px;font-size:12px}
+.stats div+div {border-left:1px solid var(--line);padding-left:15%}
+.stats strong {display:block;font-size:clamp(20px,2vw,28px);font-weight:540;color:#f1f5fa;letter-spacing:-.6px;font-variant-numeric:tabular-nums}
+.stats div:first-child strong,.legend span {color:var(--mint)}
+.plot {width:100%;max-height:40vh;min-height:210px;fill:#91a5bc;font-size:12px}
+.plot circle:hover {fill:white;stroke:white;stroke-width:3}
+.legend {justify-content:center;font-size:12px;margin-top:12px;overflow-wrap:anywhere}
+.legend b {color:#b99afc;margin-left:16px}
+.settings {display:flex;flex-direction:column;gap:18px}
+.settings label {font-size:12px}
+.settings select {display:block;width:100%;padding:10px 12px;background:#0e1722;border:1px solid #304055;color:white;border-radius:8px;margin-top:6px;font-size:14px}
+.summary {border-top:1px solid var(--line);padding:8px 0;margin-top:auto}
+.summary div {display:flex;justify-content:space-between;margin-top:12px}
+.summary b {font-weight:500;color:white;font-variant-numeric:tabular-nums}
+.studio .table {display:block;margin-top:18px;padding:0;overflow:hidden}
+.table .row {padding:17px 24px;font-size:12px}
+.table em {font:12px system-ui;color:var(--dim);background:#1e2c3c;padding:3px 9px;border-radius:6px}
+.scroll {max-height:280px;overflow:auto}
+.studio table {text-align:left;width:100%;font-variant-numeric:tabular-nums;color:#d4dfec}
+.studio th,.studio td {padding:9px 24px;border-top:1px solid var(--line);white-space:nowrap}
+.studio th {position:sticky;top:0;background:#192635;color:#afc2d8;font-weight:550}
+.studio tbody tr:hover {background:#1a2a3c}
+.studio p {padding:12px 24px}
+.studio [role=alert] {color:#ffaf96}
+@media(max-width:1150px){
+.topbar {padding:0 14px}.topbar nav button {padding:8px}
+.desk {padding:20px 24px}.studio section {padding:18px}
+}
+}

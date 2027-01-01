@@ -1,0 +1,373 @@
+[
+  {
+    "id": "rl01-agente-activo-regimenes",
+    "module": "RL01",
+    "title": "RL01 · Aprendizaje por refuerzo: un agente que opera un activo",
+    "category": "Reinforcement Learning",
+    "description": "Entrena agentes Q-learning, SARSA y Q-learning con costos altos (50 pb) sobre rendimientos diarios con dos regímenes de volatilidad y los compara fuera de muestra frente a comprar y mantener.",
+    "tools": [
+      "Generador de escenarios",
+      "Agente RL Trading (Q-learning / SARSA)",
+      "Resumen ejecutivo"
+    ],
+    "project": {
+      "schema_version": "1.0.0",
+      "title": "RL01 · Aprendizaje por refuerzo: un agente que opera un activo",
+      "nodes": [
+        {
+          "id": "datos",
+          "node_version": "1.0.0",
+          "label": "Rendimientos con regímenes",
+          "parameters": {
+            "n": 2500,
+            "scenario": "regime_returns",
+            "seed": 42
+          },
+          "position": { "x": 0, "y": 170 },
+          "type": "synthetic",
+          "visible": true
+        },
+        {
+          "id": "agente",
+          "node_version": "1.0.0",
+          "label": "Agente Q-learning (5 pb)",
+          "parameters": {
+            "alpha": 0.01,
+            "bins": 3,
+            "cost_bps": 5,
+            "episodes": 200,
+            "epsilon": 0.05,
+            "fraction": 0.7,
+            "gamma": 0.9,
+            "method": "q_learning",
+            "periods_per_year": 252,
+            "returns": "retorno",
+            "seed": 42,
+            "state": "volatilidad_20",
+            "unit": "decimal"
+          },
+          "position": { "x": 320, "y": 0 },
+          "type": "rl_agent",
+          "visible": true
+        },
+        {
+          "id": "agente_sarsa",
+          "node_version": "1.0.0",
+          "label": "Agente SARSA (5 pb)",
+          "parameters": {
+            "alpha": 0.01,
+            "bins": 3,
+            "cost_bps": 5,
+            "episodes": 200,
+            "epsilon": 0.05,
+            "fraction": 0.7,
+            "gamma": 0.9,
+            "method": "sarsa",
+            "periods_per_year": 252,
+            "returns": "retorno",
+            "seed": 42,
+            "state": "volatilidad_20",
+            "unit": "decimal"
+          },
+          "position": { "x": 320, "y": 170 },
+          "type": "rl_agent",
+          "visible": true
+        },
+        {
+          "id": "agente_costoso",
+          "node_version": "1.0.0",
+          "label": "Costos altos (50 pb)",
+          "parameters": {
+            "alpha": 0.01,
+            "bins": 3,
+            "cost_bps": 50,
+            "episodes": 200,
+            "epsilon": 0.05,
+            "fraction": 0.7,
+            "gamma": 0.9,
+            "method": "q_learning",
+            "periods_per_year": 252,
+            "returns": "retorno",
+            "seed": 42,
+            "state": "volatilidad_20",
+            "unit": "decimal"
+          },
+          "position": { "x": 320, "y": 340 },
+          "type": "rl_agent",
+          "visible": true
+        },
+        {
+          "id": "reporte",
+          "node_version": "1.0.0",
+          "label": "Comparativa RL vs B&H",
+          "parameters": {
+            "title": "RL01 · Agentes RL vs Comprar y mantener",
+            "note": "¿Qué política aprende el agente y por qué funciona en esta serie? Compara Q-learning, SARSA y el agente con costos de 50 pb usando la política (valores Q por estado y posición), el rendimiento de prueba frente a comprar y mantener y los cambios de posición."
+          },
+          "position": { "x": 640, "y": 170 },
+          "type": "report",
+          "visible": true
+        }
+      ],
+      "edges": [
+        { "id": "datos-data-agente-data", "source": "datos", "source_port": "data", "target": "agente", "target_port": "data" },
+        { "id": "datos-data-agente_sarsa-data", "source": "datos", "source_port": "data", "target": "agente_sarsa", "target_port": "data" },
+        { "id": "datos-data-agente_costoso-data", "source": "datos", "source_port": "data", "target": "agente_costoso", "target_port": "data" },
+        { "id": "agente-result-reporte-result", "source": "agente", "source_port": "result", "target": "reporte", "target_port": "result" }
+      ],
+      "lesson": {
+        "module": "RL01",
+        "title": "Aprendizaje por refuerzo: un agente que opera un activo",
+        "objective": "Entrenar agentes con acciones Short/efectivo/Long sobre rendimientos diarios con regímenes de volatilidad y comparar Q-learning, SARSA y el efecto de costos altos fuera de muestra frente a comprar y mantener.",
+        "references": ["B27", "B24"],
+        "steps": [
+          {
+            "node_id": "datos",
+            "title": "1. Rendimientos con regímenes",
+            "instruction": "Genera 2500 rendimientos diarios con dos regímenes: calma (media +0.08 %, desviación 0.9 %) y crisis (media −0.12 %, desviación 2.2 %), persistentes (permanecen con probabilidad 0.99 y 0.97). momentum_20 y volatilidad_20 se calculan solo con los 20 rendimientos hasta hoy.",
+            "expected": "2500 filas con retorno, momentum_20, volatilidad_20 y regimen (el régimen real solo es referencia; el agente no lo ve).",
+            "question": "¿Qué variable distingue mejor los regímenes: el momentum o la volatilidad?"
+          },
+          {
+            "node_id": "agente",
+            "title": "2. Agente Q-learning",
+            "instruction": "Estado = tercil de volatilidad_20 de hoy y la posición actual; acción = Short, efectivo o Long; recompensa = posición × rendimiento de mañana − 5 pb por unidad de cambio. α = 0.01, γ = 0.9, 200 episodios con ε decreciente en el 70 % inicial; la política codiciosa se evalúa en el 30 % final.",
+            "expected": "Política de sincronización por volatilidad: Long con volatilidad baja y fuera (efectivo o Short) con volatilidad alta.",
+            "question": "Cambia la semilla del generador: ¿se sostiene la ventaja sobre comprar y mantener?"
+          },
+          {
+            "node_id": "agente_sarsa",
+            "title": "3. Agente SARSA",
+            "instruction": "Mismo problema con SARSA, que aprende el valor de la política que explora en lugar del de la mejor acción.",
+            "expected": "Una política parecida a la de Q-learning, con valores Q distintos.",
+            "question": "¿En qué se diferencia el objetivo de Q-learning y el de SARSA?"
+          },
+          {
+            "node_id": "agente_costoso",
+            "title": "4. Costos altos",
+            "instruction": "Repite con 50 pb por cambio de posición.",
+            "expected": "Muchos menos cambios de posición: como el estado incluye la posición actual, el agente aprende que cambiar cuesta y solo lo hace cuando compensa.",
+            "question": "¿A partir de qué costo deja de convenir cambiar de posición? Sube cost_bps hasta que el agente se quede quieto."
+          },
+          {
+            "node_id": "reporte",
+            "title": "5. Interpretar",
+            "instruction": "Compara los tres agentes con la evidencia de las tablas y curvas de capital.",
+            "expected": "Conclusión sobre política, algoritmo y costos.",
+            "question": "¿Qué pedirías antes de usar un agente así con datos reales?"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "rl02-yfinance-spy",
+    "module": "RL02",
+    "title": "RL02 · Aprendizaje por refuerzo sobre SPY (yfinance)",
+    "category": "Reinforcement Learning",
+    "description": "Versión con datos reales de Yahoo Finance (SPY) del flujo RL01: calcula rendimientos diarios y volatilidad móvil de 20 sesiones (ancho de Bandas de Bollinger), entrena agentes Q-learning (5 pb), SARSA (5 pb) y Q-learning con costos altos (50 pb), y los compara fuera de muestra frente a comprar y mantener.",
+    "tools": [
+      "Datos OHLCV (yfinance SPY)",
+      "Rendimiento simple",
+      "Bandas de Bollinger (20, 2σ)",
+      "Agente RL (Q-learning / SARSA)",
+      "Resumen ejecutivo"
+    ],
+    "project": {
+      "schema_version": "1.0.0",
+      "title": "RL02 · Aprendizaje por refuerzo sobre SPY (yfinance)",
+      "nodes": [
+        {
+          "id": "datos_spy",
+          "node_version": "1.0.0",
+          "label": "SPY OHLCV (yfinance)",
+          "parameters": {
+            "ticker": "SPY",
+            "interval": "1d",
+            "start": "2018-01-01",
+            "end": "2026-01-01",
+            "bars": 2000
+          },
+          "position": { "x": 0, "y": 170 },
+          "type": "ohlcv",
+          "visible": true
+        },
+        {
+          "id": "ret_spy",
+          "node_version": "1.0.0",
+          "label": "Rendimiento diario (SPY)",
+          "parameters": {
+            "column": "Close",
+            "periods": 1,
+            "nan_policy": "keep",
+            "anti_leakage": "off"
+          },
+          "position": { "x": 270, "y": 170 },
+          "type": "simple_return",
+          "visible": false
+        },
+        {
+          "id": "vol_spy",
+          "node_version": "1.0.0",
+          "label": "Volatilidad 20d (BB Width)",
+          "parameters": {
+            "column": "Close",
+            "window": 20,
+            "num_std": 2,
+            "nan_policy": "drop",
+            "anti_leakage": "off"
+          },
+          "position": { "x": 540, "y": 170 },
+          "type": "bollinger_bands",
+          "visible": true
+        },
+        {
+          "id": "agente_spy",
+          "node_version": "1.0.0",
+          "label": "SPY Q-learning (5 pb)",
+          "parameters": {
+            "alpha": 0.01,
+            "bins": 3,
+            "cost_bps": 5,
+            "episodes": 200,
+            "epsilon": 0.05,
+            "fraction": 0.7,
+            "gamma": 0.9,
+            "method": "q_learning",
+            "periods_per_year": 252,
+            "returns": "simple_return",
+            "seed": 42,
+            "state": "bb_width",
+            "unit": "decimal"
+          },
+          "position": { "x": 850, "y": 0 },
+          "type": "rl_agent",
+          "visible": true
+        },
+        {
+          "id": "agente_spy_sarsa",
+          "node_version": "1.0.0",
+          "label": "SPY SARSA (5 pb)",
+          "parameters": {
+            "alpha": 0.01,
+            "bins": 3,
+            "cost_bps": 5,
+            "episodes": 200,
+            "epsilon": 0.05,
+            "fraction": 0.7,
+            "gamma": 0.9,
+            "method": "sarsa",
+            "periods_per_year": 252,
+            "returns": "simple_return",
+            "seed": 42,
+            "state": "bb_width",
+            "unit": "decimal"
+          },
+          "position": { "x": 850, "y": 170 },
+          "type": "rl_agent",
+          "visible": true
+        },
+        {
+          "id": "agente_spy_costoso",
+          "node_version": "1.0.0",
+          "label": "SPY Costos altos (50 pb)",
+          "parameters": {
+            "alpha": 0.01,
+            "bins": 3,
+            "cost_bps": 50,
+            "episodes": 200,
+            "epsilon": 0.05,
+            "fraction": 0.7,
+            "gamma": 0.9,
+            "method": "q_learning",
+            "periods_per_year": 252,
+            "returns": "simple_return",
+            "seed": 42,
+            "state": "bb_width",
+            "unit": "decimal"
+          },
+          "position": { "x": 850, "y": 340 },
+          "type": "rl_agent",
+          "visible": true
+        },
+        {
+          "id": "reporte_spy",
+          "node_version": "1.0.0",
+          "label": "Comparativa RL SPY vs B&H",
+          "parameters": {
+            "title": "RL02 · Agentes RL sobre SPY (yfinance) vs Comprar y mantener",
+            "note": "¿Se mantiene la política de sincronización por volatilidad en SPY real? Compara Q-learning (5 pb), SARSA (5 pb) y Q-learning con costos de 50 pb fuera de muestra usando sus tablas Q, el rendimiento frente a comprar y mantener, el Sharpe, la caída máxima y el número de cambios de posición."
+          },
+          "position": { "x": 1170, "y": 170 },
+          "type": "report",
+          "visible": true
+        }
+      ],
+      "edges": [
+        { "id": "datos_spy-data-ret_spy-data", "source": "datos_spy", "source_port": "data", "target": "ret_spy", "target_port": "data" },
+        { "id": "ret_spy-data-vol_spy-data", "source": "ret_spy", "source_port": "data", "target": "vol_spy", "target_port": "data" },
+        { "id": "vol_spy-data-agente_spy-data", "source": "vol_spy", "source_port": "data", "target": "agente_spy", "target_port": "data" },
+        { "id": "vol_spy-data-agente_spy_sarsa-data", "source": "vol_spy", "source_port": "data", "target": "agente_spy_sarsa", "target_port": "data" },
+        { "id": "vol_spy-data-agente_spy_costoso-data", "source": "vol_spy", "source_port": "data", "target": "agente_spy_costoso", "target_port": "data" },
+        { "id": "agente_spy-result-reporte_spy-result", "source": "agente_spy", "source_port": "result", "target": "reporte_spy", "target_port": "result" }
+      ],
+      "lesson": {
+        "module": "RL02",
+        "title": "Aprendizaje por refuerzo sobre SPY (yfinance)",
+        "objective": "Replicar el experimento RL01 con datos históricos reales de SPY (2018–2026) usando el ancho de Bandas de Bollinger (20 días) como indicador causal de régimen de volatilidad.",
+        "references": ["B27", "B24", "B01"],
+        "steps": [
+          {
+            "node_id": "datos_spy",
+            "title": "1. Descargar SPY desde yfinance",
+            "instruction": "Descarga velas diarias de SPY entre 2018 y 2026 (con respaldo sintético determinista si no hay red). Puedes cambiar el ticker por QQQ, AAPL o NAFTRAC.MX y renombrar el nodo con doble clic.",
+            "expected": "~2000 sesiones diarias con Open, High, Low, Close y Volume.",
+            "question": "¿Por qué conviene incluir un periodo que contenga tanto mercados alcistas como episodios de alta volatilidad (ej. 2020 y 2022)?"
+          },
+          {
+            "node_id": "ret_spy",
+            "title": "2. Calcular rendimiento diario simple",
+            "instruction": "Obtiene simple_return = (Pₜ − Pₜ₋₁)/Pₜ₋₁ en formato decimal, compatible directamente con la función de recompensa del agente RL.",
+            "expected": "Columna simple_return lista para alinearse causalmente con t+1 dentro del agente.",
+            "question": "¿Qué diferencia habría al entrenar sobre precios en niveles en vez de rendimientos?"
+          },
+          {
+            "node_id": "vol_spy",
+            "title": "3. Estado de volatilidad (BB Width 20 días)",
+            "instruction": "Calcula Bandas de Bollinger de 20 sesiones y elimina el calentamiento inicial (nan_policy = drop). bb_width = (Upper − Lower) / Middle = 4·σ₂₀ / μ₂₀ actúa como equivalente empírico de volatilidad_20.",
+            "expected": "Tabla limpia sin nulos con simple_return y bb_width.",
+            "question": "¿Por qué dividir la desviación estándar entre la media hace al estado comparable cuando SPY sube de precio?"
+          },
+          {
+            "node_id": "agente_spy",
+            "title": "4. Agente Q-learning (5 pb)",
+            "instruction": "Divide bb_width en 3 terciles calculados únicamente sobre el 70 % inicial (entrenamiento), entrena 200 episodios con costos de 5 pb por cambio y evalúa la política codiciosa en el 30 % final.",
+            "expected": "Tabla Q de 9 estados (3 terciles × 3 posiciones) y curva de capital frente a comprar y mantener.",
+            "question": "¿En qué se parece o diferencia la política aprendida en SPY real frente al escenario sintético RL01?"
+          },
+          {
+            "node_id": "agente_spy_sarsa",
+            "title": "5. Agente SARSA (5 pb)",
+            "instruction": "Mismo entorno y semilla usando SARSA (on-policy), que actualiza con la acción realmente elegida durante la exploración.",
+            "expected": "Comparativa directa de Sharpe, caída máxima y política frente a Q-learning.",
+            "question": "¿Tiende SARSA a ser más conservador que Q-learning en terciles de alta volatilidad?"
+          },
+          {
+            "node_id": "agente_spy_costoso",
+            "title": "6. Costos altos (50 pb)",
+            "instruction": "Eleva cost_bps a 50 pb por unidad de cambio de posición para medir la sensibilidad a la fricción real.",
+            "expected": "Menor rotación (menos cambios de posición) y penalización clara en valores Q de rotación.",
+            "question": "¿Cuál es el costo aproximado al que el agente deja de superar a comprar y mantener?"
+          },
+          {
+            "node_id": "reporte_spy",
+            "title": "7. Comparativa final vs. Comprar y mantener",
+            "instruction": "Audita los tres agentes lado a lado frente a Comprar y mantener en el bloque fuera de muestra.",
+            "expected": "Informe ordenado: Datos y estado → Agentes RL → Comparativa final.",
+            "question": "¿Qué validaciones adicionales (walk-forward, costos dinámicos, otro ticker) harías antes de llevar esta estrategia a producción?"
+          }
+        ]
+      }
+    }
+  }
+]

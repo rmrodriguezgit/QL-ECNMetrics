@@ -1,0 +1,681 @@
+{
+  "version": "1.0.0",
+  "note": "Glosario único de los reportes v2. «what» = qué es; «how» = cómo se lee. Cada paso solo enlaza el término; la definición se imprime una vez al final del reporte.",
+  "terms": {
+    "muestra": {
+      "term": "Muestra usada",
+      "what": "Filas completas que entran al cálculo, en orden temporal cuando la herramienta es de series.",
+      "how": "Comprueba que el período y el número de observaciones son los que esperabas antes de leer resultados."
+    },
+    "arima": {
+      "term": "ARIMA(p, d, q)",
+      "what": "Modelo que explica una serie con sus propios valores pasados (AR), después de diferenciarla d veces (I) y con errores de pronóstico pasados (MA).",
+      "how": "El orden (p, d, q) dice cuántos rezagos, diferencias y errores pasados usa; más órdenes no implica mejor pronóstico."
+    },
+    "ar": {
+      "term": "Componente autorregresivo AR(p)",
+      "what": "Parte del modelo que usa los p valores anteriores de la serie para explicar el actual.",
+      "how": "Coeficientes negativos indican rebote (reversión a la media); positivos, persistencia."
+    },
+    "integracion": {
+      "term": "Integración I(d)",
+      "what": "Número de veces que se diferencia la serie para volverla estacionaria.",
+      "how": "d = 0 si la serie ya es estacionaria (p. ej. rendimientos); diferenciar de más añade ruido."
+    },
+    "ma": {
+      "term": "Media móvil MA(q)",
+      "what": "Parte del modelo que incorpora los q errores de pronóstico anteriores.",
+      "how": "q = 0 significa que el modelo ignora los errores pasados."
+    },
+    "estacional": {
+      "term": "Parte estacional (P, D, Q)ₛ",
+      "what": "Rezagos, diferencias y errores separados por s períodos (12 en datos mensuales con ciclo anual).",
+      "how": "Úsala solo si la serie repite un patrón cada s períodos."
+    },
+    "exogena": {
+      "term": "Regresor exógeno (SARIMAX)",
+      "what": "Variable externa que se suma al modelo de la serie.",
+      "how": "Para pronosticar necesitas sus valores futuros; si no los tienes, el pronóstico es un escenario."
+    },
+    "criterios_informacion": {
+      "term": "AIC, BIC y HQIC",
+      "what": "Criterios que equilibran ajuste (log verosimilitud) y complejidad (número de parámetros).",
+      "how": "Menor es mejor, pero solo al comparar modelos de la misma serie y el mismo orden de diferenciación."
+    },
+    "log_verosimilitud": {
+      "term": "Log verosimilitud",
+      "what": "Qué tan probables son los datos bajo el modelo estimado.",
+      "how": "Mayor es mejor ajuste dentro de la muestra; no mide capacidad de pronóstico."
+    },
+    "coeficiente": {
+      "term": "Coeficiente",
+      "what": "Efecto estimado de un término del modelo.",
+      "how": "Mira su signo, su tamaño y si su intervalo de confianza excluye el cero."
+    },
+    "p_valor": {
+      "term": "p-valor",
+      "what": "Probabilidad de obtener un estadístico tan extremo si H₀ fuera cierta.",
+      "how": "Por debajo de α (habitualmente 0.05) se rechaza H₀; no mide el tamaño del efecto."
+    },
+    "intervalo_confianza": {
+      "term": "Intervalo de confianza 95 %",
+      "what": "Rango de valores del parámetro compatibles con los datos.",
+      "how": "Si no contiene el cero, el término es significativo al 5 %."
+    },
+    "deriva": {
+      "term": "Deriva (constante)",
+      "what": "Nivel medio por período que el modelo atribuye a la serie modelada.",
+      "how": "En rendimientos diarios suele ser muy pequeña y difícil de distinguir de cero."
+    },
+    "sigma2": {
+      "term": "Varianza del error (sigma²)",
+      "what": "Variabilidad de la parte que el modelo no puede predecir.",
+      "how": "Su raíz es el error típico por período; define el ancho mínimo de las bandas."
+    },
+    "ljung_box": {
+      "term": "Prueba de Ljung-Box",
+      "what": "Contrasta si los residuos conservan autocorrelación (H₀: no hay autocorrelación hasta el rezago k).",
+      "how": "p > 0.05: los residuos se comportan como independientes; p ≤ 0.05: queda estructura sin explicar."
+    },
+    "jarque_bera": {
+      "term": "Prueba de Jarque-Bera",
+      "what": "Contrasta si los residuos son normales usando su asimetría y curtosis (H₀: normalidad).",
+      "how": "p > 0.05: compatible con normalidad; p ≤ 0.05: colas pesadas o asimetría, y las bandas normales fallan."
+    },
+    "asimetria": {
+      "term": "Asimetría (skew)",
+      "what": "Inclinación de la distribución: 0 en una normal.",
+      "how": "Negativa: caídas más fuertes que subidas; positiva: lo contrario. |skew| < 0.5 se considera leve."
+    },
+    "curtosis": {
+      "term": "Curtosis",
+      "what": "Peso de las colas: 3 en una normal.",
+      "how": "Mucho mayor que 3: movimientos extremos más frecuentes de lo que supone la normal."
+    },
+    "heterocedasticidad_h": {
+      "term": "Heterocedasticidad (H)",
+      "what": "Compara la varianza de los residuos del primer y último tercio de la muestra (H₀: varianza constante).",
+      "how": "p ≤ 0.05: la volatilidad cambia por regímenes; considera GARCH para el riesgo."
+    },
+    "acf": {
+      "term": "Correlograma (ACF)",
+      "what": "Correlación de los residuos con sus propios rezagos.",
+      "how": "Barras fuera de la banda de Bartlett señalan rezagos con autocorrelación sin explicar."
+    },
+    "estacionariedad": {
+      "term": "Estacionariedad e invertibilidad",
+      "what": "Condiciones para que el modelo sea estable: raíces AR y MA fuera del círculo unitario.",
+      "how": "Si fallan, el pronóstico puede explotar: diferencia la serie o reduce el orden."
+    },
+    "validacion": {
+      "term": "Validación fuera de muestra",
+      "what": "Se reservan los últimos períodos, se estima sin ellos y se pronostican como si fueran futuros.",
+      "how": "Es la prueba honesta del pronóstico: compara con el pronóstico ingenuo."
+    },
+    "mae": {
+      "term": "MAE",
+      "what": "Error absoluto medio del pronóstico, en las unidades de la serie.",
+      "how": "Menor es mejor; es el error «típico» de un período normal."
+    },
+    "rmse": {
+      "term": "RMSE",
+      "what": "Raíz del error cuadrático medio; penaliza más los errores grandes.",
+      "how": "Si es mucho mayor que el MAE, unos pocos días atípicos pesan mucho."
+    },
+    "pronostico_ingenuo": {
+      "term": "Pronóstico ingenuo",
+      "what": "Referencia sin modelo: repetir el último valor, la media o un rendimiento cero.",
+      "how": "Un modelo útil debe reducir el RMSE del ingenuo; si no, no añade capacidad predictiva."
+    },
+    "cobertura": {
+      "term": "Cobertura de la banda",
+      "what": "Proporción de valores reales del tramo reservado que cayeron dentro de la banda.",
+      "how": "Debe acercarse al nivel nominal (95 %); por debajo, la banda subestima el riesgo."
+    },
+    "banda_pronostico": {
+      "term": "Banda de pronóstico",
+      "what": "Rango donde se espera el valor futuro con el nivel de confianza elegido.",
+      "how": "Se ensancha con el horizonte; supone innovaciones normales y parámetros conocidos."
+    },
+    "rendimiento_log": {
+      "term": "Rendimiento logarítmico",
+      "what": "rₜ = ln(Pₜ / Pₜ₋₁): cambio porcentual continuo del precio.",
+      "how": "Suele ser estacionario aunque el precio no lo sea; se suma en el tiempo."
+    },
+    "reconstruccion_precio": {
+      "term": "Precio reconstruido",
+      "what": "P̂ₜ₊ₕ = Pₜ · exp(r̂ₜ₊₁ + … + r̂ₜ₊ₕ): convierte rendimientos pronosticados en precios.",
+      "how": "Con AR estable converge a la deriva y la trayectoria se vuelve exponencial suave."
+    },
+    "rejilla": {
+      "term": "Búsqueda en rejilla (multimodelo)",
+      "what": "Se estiman todas las combinaciones de órdenes dentro de unos máximos y se elige una.",
+      "how": "El ganador depende del criterio; revisa que no sea un empate con modelos más simples."
+    },
+    "diebold_mariano": {
+      "term": "Prueba de Diebold-Mariano",
+      "what": "Compara dos pronósticos de los mismos períodos con la diferencia de sus pérdidas (errores al cuadrado), período a período.",
+      "how": "p < 0.05: el ganador pronostica mejor que el modelo sin dinámica; si no, la mejora puede ser azar."
+    },
+    "pronostico_un_paso": {
+      "term": "Pronóstico a un paso",
+      "what": "Cada período se pronostica con los datos hasta el anterior, con los parámetros del entrenamiento (sin reestimar).",
+      "how": "Distingue modelos ARMA; el pronóstico a muchos pasos converge a la media y hace empatar a todos."
+    },
+    "parsimonia": {
+      "term": "Parsimonia",
+      "what": "Preferir el modelo más simple cuando el desempeño es prácticamente igual.",
+      "how": "Aquí: gana el de menos parámetros más diferencias cuya pérdida a un paso no supera a la del mejor en más de un error estándar de la diferencia (regla de 1 EE)."
+    },
+    "sintesis": {
+      "term": "Matriz de síntesis",
+      "what": "Semáforo de los diagnósticos: Éxito si el supuesto se sostiene, Alerta si no.",
+      "how": "Las alertas no invalidan el pronóstico puntual, pero dicen qué no creer (p. ej. las bandas)."
+    },
+    "mco": {
+      "term": "Mínimos cuadrados ordinarios (MCO)",
+      "what": "Estimador que elige la recta (o el plano) que minimiza la suma de residuos al cuadrado.",
+      "how": "Los coeficientes describen asociaciones en la muestra; su interpretación causal depende de los supuestos RLM.1–RLM.4."
+    },
+    "pendiente": {
+      "term": "Pendiente",
+      "what": "Cambio estimado en la respuesta por una unidad adicional del regresor, manteniendo lo demás constante.",
+      "how": "Lee su signo y su tamaño en las unidades de las variables; un p-valor bajo no la hace grande ni causal."
+    },
+    "r2": {
+      "term": "R² y R² ajustado",
+      "what": "Proporción de la variación de la respuesta que explica el modelo en la muestra (R² = SEC/STC = 1 − SRC/STC).",
+      "how": "Mide ajuste, no validez: un R² bajo puede convivir con coeficientes precisos; el ajustado penaliza regresores que no aportan."
+    },
+    "errores_robustos": {
+      "term": "Errores estándar robustos (HC3)",
+      "what": "Errores estándar válidos aunque la varianza del error cambie entre observaciones.",
+      "how": "Cambian la inferencia (t, p-valores, intervalos), no los coeficientes MCO."
+    },
+    "contraste_t": {
+      "term": "Contraste t",
+      "what": "Compara una estimación con el valor de H₀ en unidades de su error estándar: t = (estimación − valor H₀) / ee.",
+      "how": "Se rechaza H₀ si |t| supera el valor crítico o, equivalentemente, si p < α."
+    },
+    "hipotesis": {
+      "term": "Hipótesis nula y alternativa",
+      "what": "H₀ es la afirmación que se pone a prueba; Hₐ es lo que se concluye si los datos la contradicen.",
+      "how": "No rechazar H₀ no demuestra que sea cierta: solo que la muestra no aporta evidencia suficiente en su contra."
+    },
+    "alfa": {
+      "term": "Nivel de significancia α",
+      "what": "Probabilidad de rechazar H₀ cuando es cierta que se acepta de antemano (error tipo I).",
+      "how": "Habitualmente 0.05; elígelo antes de ver los datos."
+    },
+    "atipicos": {
+      "term": "Residuos atípicos",
+      "what": "Observaciones con residuo estudentizado |r| > 2: el modelo las explica peor que al resto.",
+      "how": "Un 5 % es esperable por azar; muchos más sugieren errores de datos, colas pesadas o una forma funcional inadecuada."
+    },
+    "residuos": {
+      "term": "Residuos",
+      "what": "Diferencia entre el valor observado y el ajustado (û = y − ŷ).",
+      "how": "Deben verse como ruido sin patrón alrededor de cero; patrones o abanicos señalan problemas de forma funcional o de varianza."
+    },
+    "regresion_parcial": {
+      "term": "Gráficos de regresión parcial",
+      "what": "Relación de la respuesta con cada regresor después de descontar el efecto de los demás.",
+      "how": "La pendiente de cada panel es el coeficiente del OLS múltiple; sirve para ver qué observaciones lo determinan."
+    },
+    "bondad_ajuste": {
+      "term": "Descomposición STC = SEC + SRC",
+      "what": "La variación total (STC) se reparte en explicada (SEC) y residual (SRC) cuando el modelo tiene intercepto.",
+      "how": "R² = SEC/STC; si la comprobación no cuadra, el modelo no tiene intercepto."
+    },
+    "rlm1": {
+      "term": "RLM.1 Linealidad en parámetros",
+      "what": "El modelo poblacional es y = β₀ + β₁x₁ + … + u.",
+      "how": "RESET de Ramsey con p < α sugiere que falta forma funcional (logaritmos, cuadrados, interacciones)."
+    },
+    "rlm2": {
+      "term": "RLM.2 Muestreo aleatorio",
+      "what": "Las observaciones son una muestra aleatoria de la población.",
+      "how": "Depende del diseño de los datos; no se contrasta con residuos. En series de tiempo, revisa autocorrelación."
+    },
+    "rlm3": {
+      "term": "RLM.3 Sin colinealidad perfecta",
+      "what": "Ningún regresor es combinación lineal exacta de los demás y todos varían.",
+      "how": "VIF > 10 no viola el supuesto, pero infla los errores estándar."
+    },
+    "rlm4": {
+      "term": "RLM.4 Media condicional cero",
+      "what": "E(u | x) = 0: los factores no observados no se relacionan con los regresores.",
+      "how": "Es el supuesto clave para la causalidad y no se demuestra con residuos; se justifica con teoría o diseño."
+    },
+    "rlm5": {
+      "term": "RLM.5 Homocedasticidad",
+      "what": "La varianza del error es la misma para cualquier valor de los regresores.",
+      "how": "Breusch-Pagan o White con p < α la rechazan: usa errores robustos HC3."
+    },
+    "gauss_markov": {
+      "term": "Teorema de Gauss-Markov",
+      "what": "Bajo RLM.1–RLM.5, MCO es el mejor estimador lineal insesgado (MELI).",
+      "how": "Con RLM.1–RLM.4 MCO es insesgado; RLM.5 añade eficiencia y validez de los errores clásicos."
+    },
+    "intervalo_media": {
+      "term": "Intervalo de confianza de la media",
+      "what": "Rango x̄ ± t·s/√n que contiene la media poblacional en el porcentaje indicado de muestras repetidas.",
+      "how": "Describe la incertidumbre de la estimación, no la dispersión de los datos."
+    },
+    "dos_muestras": {
+      "term": "Comparación de dos muestras",
+      "what": "Contrasta si dos grupos o dos variables tienen la misma media (t de Welch o Student, t pareada) o la misma posición (Mann-Whitney).",
+      "how": "Welch no supone varianzas iguales; Mann-Whitney no supone normalidad; la pareada exige las mismas unidades medidas dos veces."
+    },
+    "shapiro_wilk": {
+      "term": "Prueba de Shapiro-Wilk",
+      "what": "Contrasta normalidad comparando los datos ordenados con los cuantiles normales (H₀: normalidad).",
+      "how": "p < α aporta evidencia contra la normalidad; con n grande detecta desviaciones pequeñas sin importancia práctica."
+    },
+    "qq": {
+      "term": "Gráfico Q-Q",
+      "what": "Compara los cuantiles de los datos con los de una normal.",
+      "how": "Puntos sobre la diagonal: compatible con normalidad; curvas en los extremos: colas pesadas o asimetría."
+    },
+    "normalidad_mco": {
+      "term": "Normalidad y MCO",
+      "what": "MCO no exige variables normales; la normalidad de los errores solo da inferencia exacta en muestras pequeñas.",
+      "how": "Con muestras grandes, la inferencia es aproximadamente válida aunque los residuos no sean normales."
+    },
+    "garch": {
+      "term": "Modelo GARCH",
+      "what": "Modela la varianza del retorno como función de los choques recientes (α) y de la propia varianza pasada (β); EGARCH y GJR añaden asimetría (γ).",
+      "how": "La ecuación indica qué alimenta la volatilidad de hoy; los parámetros deben ser significativos y la persistencia menor que 1."
+    },
+    "volatilidad_condicional": {
+      "term": "Volatilidad condicional",
+      "what": "Desviación típica del retorno esperada para cada período dada la información previa (σₜ).",
+      "how": "Sube tras choques grandes y baja en rachas tranquilas; compárala con la volatilidad muestral o la de largo plazo."
+    },
+    "efecto_arch": {
+      "term": "Efecto ARCH (agrupamiento de volatilidad)",
+      "what": "Dependencia de la varianza respecto de los choques recientes: a días agitados les siguen días agitados. Se contrasta con ARCH-LM o con Ljung-Box sobre los cuadrados.",
+      "how": "Antes del modelo, p < 0.05 justifica modelar la varianza; después, p > 0.05 indica que el modelo absorbió el agrupamiento."
+    },
+    "persistencia": {
+      "term": "Persistencia de la volatilidad",
+      "what": "Cuánto de la varianza de un período se arrastra al siguiente: Σα + Σβ en GARCH, Σβ en EGARCH.",
+      "how": "Cerca de 1, los choques duran mucho; ≥ 1 indica varianza no estacionaria (IGARCH) y pronósticos de largo plazo poco fiables."
+    },
+    "vida_media": {
+      "term": "Vida media de un choque",
+      "what": "Períodos necesarios para que un choque pierda la mitad de su efecto: ln(0.5)/ln(persistencia), o ln(0.5)/ln(1+α) en un ECM.",
+      "how": "Más períodos = memoria más larga; compáralo con la frecuencia de los datos (días, meses)."
+    },
+    "volatilidad_largo_plazo": {
+      "term": "Volatilidad de largo plazo",
+      "what": "Nivel al que revierte la volatilidad: √(ω / (1 − persistencia)) en GARCH y GJR.",
+      "how": "El pronóstico de volatilidad converge a este valor; si la actual está por encima, se espera que baje."
+    },
+    "apalancamiento": {
+      "term": "Asimetría o efecto apalancamiento (γ)",
+      "what": "Diferencia de impacto entre choques negativos y positivos sobre la volatilidad.",
+      "how": "En EGARCH γ < 0 y en GJR γ > 0 significan que las caídas elevan más la volatilidad; sin significancia, la volatilidad es simétrica."
+    },
+    "residuos_estandarizados": {
+      "term": "Residuos estandarizados",
+      "what": "Choques divididos por su volatilidad condicional: zₜ = εₜ/σₜ.",
+      "how": "Si el modelo es correcto se comportan como ruido blanco de varianza 1: sin autocorrelación ni en niveles ni en cuadrados."
+    },
+    "var_riesgo": {
+      "term": "Valor en riesgo (VaR)",
+      "what": "Pérdida que solo se supera con la probabilidad complementaria al nivel elegido en el período siguiente: −(μ + σₜ₊₁·q).",
+      "how": "Un VaR 95 % de 0.02 indica que en 1 de cada 20 períodos se espera perder más del 2 % (en unidades del retorno)."
+    },
+    "suavizado_exponencial": {
+      "term": "Suavizado exponencial (Holt-Winters)",
+      "what": "Pronóstico que actualiza nivel, tendencia y estacionalidad con promedios ponderados cuyos pesos decaen geométricamente con la antigüedad.",
+      "how": "Sirve para series con tendencia o estacionalidad estables; compáralo con un pronóstico ingenuo fuera de muestra."
+    },
+    "suavizado_nivel": {
+      "term": "Parámetro de nivel (α)",
+      "what": "Peso de la observación nueva al actualizar el nivel (entre 0 y 1).",
+      "how": "Cerca de 1 el nivel sigue a la última observación; cerca de 0 casi no cambia."
+    },
+    "suavizado_tendencia": {
+      "term": "Parámetro de tendencia (β)",
+      "what": "Peso del cambio reciente al actualizar la pendiente.",
+      "how": "Alto: la pendiente se adapta rápido; bajo: la tendencia es casi fija."
+    },
+    "suavizado_estacional": {
+      "term": "Parámetro estacional (γ)",
+      "what": "Peso de la observación nueva al actualizar el patrón estacional.",
+      "how": "Alto: la estacionalidad cambia de un ciclo a otro; bajo: el patrón es estable."
+    },
+    "amortiguamiento": {
+      "term": "Amortiguamiento de la tendencia (φ)",
+      "what": "Factor menor que 1 que aplana la tendencia conforme crece el horizonte.",
+      "how": "Cerca de 1, la tendencia casi no se amortigua; valores menores dan pronósticos más conservadores a largo plazo."
+    },
+    "var_modelo": {
+      "term": "Vector autorregresivo (VAR)",
+      "what": "Sistema en el que cada serie se explica por sus rezagos y los de las demás series.",
+      "how": "Lee primero estabilidad y residuos; después, qué series ayudan a predecir a otras (Granger) y el pronóstico conjunto."
+    },
+    "granger": {
+      "term": "Causalidad de Granger",
+      "what": "Contraste F de si los rezagos de una serie mejoran el pronóstico de otra. H₀: no aportan.",
+      "how": "p < 0.05: capacidad predictiva incremental. No es causalidad estructural."
+    },
+    "estabilidad_var": {
+      "term": "Estabilidad del VAR",
+      "what": "Condición de que todas las raíces del polinomio característico tengan módulo mayor que 1.",
+      "how": "Si se cumple, los choques se disipan y el pronóstico converge; si no, diferencia las series o usa VECM."
+    },
+    "portmanteau": {
+      "term": "Contraste portmanteau multivariado",
+      "what": "Generalización de Ljung-Box a los residuos de todas las ecuaciones del VAR. H₀: sin autocorrelación conjunta.",
+      "how": "p > 0.05: los rezagos elegidos recogen la dinámica; p ≤ 0.05: faltan rezagos."
+    },
+    "cointegracion": {
+      "term": "Cointegración y error de equilibrio",
+      "what": "Dos series no estacionarias están cointegradas si una combinación lineal de ellas (el error de equilibrio) es estacionaria.",
+      "how": "El error de equilibrio mide cuánto se separan hoy de su relación de largo plazo."
+    },
+    "engle_granger": {
+      "term": "Contraste de Engle-Granger",
+      "what": "Raíz unitaria sobre los residuos de la regresión de largo plazo, con valores críticos propios. H₀: no hay cointegración.",
+      "how": "Estadístico más negativo que el crítico (p < 0.05): hay cointegración."
+    },
+    "ecm": {
+      "term": "Modelo de corrección de error (ECM)",
+      "what": "Regresión en diferencias que añade el error de equilibrio del período anterior.",
+      "how": "β₁ es el efecto de corto plazo; α, la velocidad con que se corrigen los desequilibrios."
+    },
+    "velocidad_ajuste": {
+      "term": "Velocidad de ajuste (α)",
+      "what": "Coeficiente del error de equilibrio rezagado en el ECM.",
+      "how": "Negativo y significativo: el sistema vuelve al equilibrio; |α| es la fracción corregida por período."
+    },
+    "histograma": {
+      "term": "Histograma",
+      "what": "Recuento de observaciones por intervalos de igual ancho.",
+      "how": "Mira dónde se concentra la masa, si hay asimetría, varias modas o valores aislados."
+    },
+    "correlacion": {
+      "term": "Correlación de Pearson (r)",
+      "what": "Covarianza dividida por el producto de las desviaciones: mide asociación lineal entre −1 y 1, sin unidades.",
+      "how": "|r| ≥ 0.7 fuerte, 0.4–0.7 moderada, < 0.4 débil. Solo capta relaciones lineales y no implica causalidad."
+    },
+    "covarianza": {
+      "term": "Covarianza muestral",
+      "what": "Promedio (con divisor n − 1) del producto de desviaciones respecto de la media; en unidades de x por unidades de y.",
+      "how": "El signo indica la dirección del movimiento conjunto; su tamaño depende de las unidades, por eso no compara pares."
+    },
+    "mapa_calor": {
+      "term": "Mapa de calor",
+      "what": "Matriz coloreada según el valor de cada celda.",
+      "how": "Colores intensos señalan pares fuertemente relacionados; la diagonal de una correlación vale 1."
+    },
+    "cuartiles": {
+      "term": "Cuartiles y rango intercuartílico",
+      "what": "Q1, mediana y Q3 dividen los datos ordenados en cuatro partes; RIC = Q3 − Q1.",
+      "how": "La caja contiene el 50 % central; los puntos más allá de 1.5·RIC de la caja se marcan como atípicos."
+    },
+    "serie_temporal": {
+      "term": "Gráfico de series de tiempo",
+      "what": "Valores ordenados por período.",
+      "how": "Busca tendencia, estacionalidad, quiebres, huecos y cambios de varianza antes de modelar."
+    },
+    "valor_propio": {
+      "term": "Valor propio",
+      "what": "Varianza de cada combinación lineal principal de las variables (descomposición espectral).",
+      "how": "Un valor propio cercano a cero revela una combinación casi constante, es decir, colinealidad."
+    },
+    "indice_condicion": {
+      "term": "Índice o número de condición",
+      "what": "Raíz del cociente entre el mayor y cada valor propio (o κ de una matriz).",
+      "how": "Valores mayores que 30 (índice) o 1000 (κ) indican colinealidad o inversión numéricamente inestable."
+    },
+    "vif": {
+      "term": "Factor de inflación de la varianza (VIF)",
+      "what": "1/(1 − R²ⱼ), con R²ⱼ de la regresión de una variable sobre las demás.",
+      "how": "VIF > 10 indica que la varianza de su coeficiente se multiplica por más de 10 por la colinealidad."
+    },
+    "pca": {
+      "term": "Análisis de componentes principales",
+      "what": "Rotación de las variables hacia componentes ortogonales ordenados por la varianza que explican.",
+      "how": "Pocos componentes con mucha varianza acumulada permiten resumir los datos sin perder información."
+    },
+    "varianza_explicada": {
+      "term": "Varianza explicada",
+      "what": "Proporción de la varianza total que recoge cada componente y su acumulado.",
+      "how": "Un 70–80 % acumulado suele bastar para describir; el criterio de Kaiser retiene valores propios mayores que el promedio."
+    },
+    "cargas": {
+      "term": "Cargas",
+      "what": "Peso de cada variable en un componente o factor.",
+      "how": "Las variables con cargas grandes (en valor absoluto) dan nombre al componente o factor."
+    },
+    "analisis_factorial": {
+      "term": "Análisis factorial",
+      "what": "Modelo en que las variables observadas dependen de pocos factores comunes más un ruido específico.",
+      "how": "Interpreta los factores por sus cargas; la varianza específica es lo que los factores no explican."
+    },
+    "comunalidad": {
+      "term": "Comunalidad",
+      "what": "Parte de la varianza de una variable explicada por los factores comunes (suma de cargas al cuadrado).",
+      "how": "Por debajo de 0.3 la variable apenas comparte información con los factores."
+    },
+    "sem_ajuste": {
+      "term": "Ajuste de un modelo SEM (CFI, RMSEA)",
+      "what": "CFI compara el modelo con uno sin relaciones; RMSEA mide la discrepancia por grado de libertad.",
+      "how": "Buen ajuste: CFI ≥ 0.95 y RMSEA ≤ 0.06. Un buen ajuste no prueba causalidad."
+    },
+    "kmeans": {
+      "term": "k-medias",
+      "what": "Partición en k grupos que minimiza la distancia al cuadrado de cada punto a su centroide.",
+      "how": "Interpreta cada grupo por su centroide; supone grupos compactos y de tamaño parecido."
+    },
+    "inercia_codo": {
+      "term": "Inercia y método del codo",
+      "what": "Inercia: suma de distancias al cuadrado dentro de los grupos; baja siempre al aumentar k.",
+      "how": "El codo (donde deja de bajar mucho) y la mejor silueta orientan la elección de k."
+    },
+    "silueta": {
+      "term": "Silueta",
+      "what": "Para cada punto, (b − a)/máx(a, b): a es la distancia media a su grupo y b al grupo vecino.",
+      "how": "≥ 0.5 grupos claros, 0.25–0.5 estructura débil, < 0.25 sin grupos. Calinski-Harabasz alto y Davies-Bouldin bajo también indican buena separación."
+    },
+    "mezcla_gaussiana": {
+      "term": "Mezcla de normales",
+      "what": "Densidad formada por varios componentes normales con pesos que suman 1, estimada por EM.",
+      "how": "Elige el número de componentes por BIC; un componente con peso ínfimo suele sobrar."
+    },
+    "hmm": {
+      "term": "Modelo oculto de Markov",
+      "what": "Estados no observados que cambian según una matriz de transición y generan las observaciones.",
+      "how": "pᵢᵢ cercano a 1 indica regímenes persistentes; la duración esperada de un estado es 1/(1 − pᵢᵢ)."
+    },
+    "particion_difusa": {
+      "term": "Partición difusa (c-medias)",
+      "what": "Cada observación tiene un grado de pertenencia a cada grupo; los grados suman 1.",
+      "how": "Coeficiente de partición cercano a 1: grupos nítidos; cercano a 1/c: todo es ambiguo."
+    },
+    "sobreajuste": {
+      "term": "Sobreajuste",
+      "what": "El modelo memoriza el ruido del ajuste y generaliza peor.",
+      "how": "Un error de validación mucho mayor que el de ajuste (cociente > 1.5) es la señal típica."
+    },
+    "regularizacion": {
+      "term": "Regularización (α)",
+      "what": "Penalización de los coeficientes (ridge, lasso, elastic net) que reduce varianza a cambio de sesgo.",
+      "how": "Se elige α por validación; si el óptimo cae en un extremo de la rejilla, hay que ampliarla."
+    },
+    "validacion_cruzada": {
+      "term": "Validación cruzada",
+      "what": "Repite ajuste y evaluación sobre varios cortes de la muestra.",
+      "how": "La media mide el desempeño esperado fuera de muestra; la desviación, su estabilidad."
+    },
+    "backtest": {
+      "term": "Backtest",
+      "what": "Simulación histórica de una regla de inversión con datos que estaban disponibles en cada momento.",
+      "how": "Compara con comprar y mantener después de costos; el buen desempeño pasado no garantiza el futuro."
+    },
+    "sharpe": {
+      "term": "Razón de Sharpe",
+      "what": "Exceso de rendimiento sobre la tasa libre de riesgo dividido por la volatilidad (anualizados).",
+      "how": "Más alto es mejor relación rendimiento-riesgo; Sortino usa solo la volatilidad a la baja."
+    },
+    "caida_maxima": {
+      "term": "Caída máxima",
+      "what": "Mayor pérdida desde un máximo previo hasta un mínimo posterior.",
+      "how": "Mide el peor tramo sufrido; Calmar = rendimiento anual / |caída máxima|."
+    },
+    "frontera_eficiente": {
+      "term": "Frontera eficiente",
+      "what": "Portafolios con la menor volatilidad para cada rendimiento esperado (Markowitz).",
+      "how": "Los portafolios de mínima varianza y máximo Sharpe están sobre ella; compara su desempeño fuera de muestra."
+    },
+    "optimizacion": {
+      "term": "Optimización numérica",
+      "what": "Búsqueda iterativa del mínimo de una función.",
+      "how": "Revisa convergencia, gradiente final y sensibilidad al punto inicial."
+    },
+    "gradiente": {
+      "term": "Gradiente",
+      "what": "Vector de derivadas parciales; en un mínimo interior vale cero.",
+      "how": "‖∇f‖ cercano a 0 confirma la condición de primer orden."
+    },
+    "optimo_global": {
+      "term": "Óptimo global frente a local",
+      "what": "Un mínimo local es el menor valor de su vecindad; el global, de toda la región.",
+      "how": "Los métodos locales dependen del inicio; los globales (recocido) exploran más a cambio de evaluaciones."
+    },
+    "programacion_lineal": {
+      "term": "Programación lineal",
+      "what": "Optimización de una función lineal con restricciones lineales.",
+      "how": "El óptimo está en un vértice de la región factible; pocas actividades suelen quedar activas."
+    },
+    "precio_sombra": {
+      "term": "Precio sombra",
+      "what": "Cambio del valor óptimo por una unidad adicional de un recurso.",
+      "how": "Cero si el recurso tiene holgura; positivo si limita el resultado."
+    },
+    "programacion_cuadratica": {
+      "term": "Programación cuadrática",
+      "what": "Optimización de una función cuadrática con restricciones lineales (p. ej. media-varianza).",
+      "how": "Con Σ definida positiva el óptimo es único."
+    },
+    "kkt": {
+      "term": "Condiciones de Karush-Kuhn-Tucker",
+      "what": "Condiciones de óptimo con restricciones: gradiente igual para los activos interiores, multiplicadores para las cotas.",
+      "how": "Si coincide con la solución analítica sin cotas, las restricciones de desigualdad no están activas."
+    },
+    "sistema_no_lineal": {
+      "term": "Sistema de ecuaciones no lineales",
+      "what": "Conjunto F(x) = 0 resuelto iterativamente.",
+      "how": "Comprueba que el residuo sea casi cero y prueba otros inicios para descartar otras soluciones."
+    },
+    "jacobiano": {
+      "term": "Jacobiano",
+      "what": "Matriz de derivadas de las ecuaciones respecto de las incógnitas.",
+      "how": "Determinante distinto de cero: solución localmente única y bien condicionada."
+    },
+    "robusta": {
+      "term": "Regresión robusta (Huber)",
+      "what": "Estimador M que pondera menos las observaciones con residuos grandes.",
+      "how": "Si los coeficientes cambian mucho frente a MCO, los atípicos influían en MCO."
+    },
+    "mcp": {
+      "term": "Mínimos cuadrados ponderados (MCP/WLS)",
+      "what": "MCO con pesos inversos a la varianza de cada observación.",
+      "how": "Más eficiente que MCO cuando la heterocedasticidad tiene forma conocida; compara con el MCO de referencia."
+    },
+    "stepwise": {
+      "term": "Selección por pasos",
+      "what": "Añade o retira regresores según un criterio (AIC).",
+      "how": "Útil para explorar; la inferencia posterior a la selección es optimista."
+    },
+    "restricciones": {
+      "term": "Restricciones sobre los coeficientes",
+      "what": "Condiciones Rβ = q (o desigualdades) impuestas en la estimación.",
+      "how": "El contraste F compara el ajuste con y sin restricciones; si no se rechazan, el modelo restringido es más preciso."
+    },
+    "vi": {
+      "term": "Variables instrumentales y momentos",
+      "what": "Estimación con instrumentos correlacionados con el regresor endógeno e independientes del error.",
+      "how": "Requiere instrumentos relevantes y exógenos; la J de Hansen contrasta la exogeneidad si hay más instrumentos que endógenas."
+    },
+    "hausman": {
+      "term": "Contraste de Hausman",
+      "what": "Compara un estimador siempre consistente con otro eficiente solo bajo H₀.",
+      "how": "p < 0.05: los estimadores difieren y el eficiente no es consistente (efectos fijos, o regresor endógeno)."
+    },
+    "chow": {
+      "term": "Contraste de Chow",
+      "what": "F que compara un modelo único con modelos separados antes y después de un punto de quiebre.",
+      "how": "p < 0.05: los coeficientes cambian en el quiebre."
+    },
+    "logit": {
+      "term": "Modelos con enlace logit",
+      "what": "La probabilidad o la media se transforma con logit para quedar entre 0 y 1.",
+      "how": "Los coeficientes están en la escala logit; para magnitudes usa efectos marginales."
+    },
+    "efectos_marginales": {
+      "term": "Efectos marginales",
+      "what": "Cambio de la respuesta esperada ante un aumento de una unidad en un regresor.",
+      "how": "En modelos no lineales dependen de x; aquí se promedian sobre la muestra."
+    },
+    "reset": {
+      "term": "Contraste RESET de Ramsey",
+      "what": "Añade potencias de los valores ajustados y contrasta si son significativas.",
+      "how": "p < 0.05: la forma funcional omite no linealidades."
+    },
+    "durbin_watson": {
+      "term": "Autocorrelación de los errores (DW, Breusch-Godfrey)",
+      "what": "Relación entre el error de un período y el de períodos anteriores.",
+      "how": "DW ≈ 2 sin autocorrelación; < 2 positiva. Con autocorrelación, los EE de MCO no son válidos."
+    },
+    "cusum": {
+      "term": "Estabilidad de coeficientes (CUSUM)",
+      "what": "Suma acumulada de residuos recursivos frente a bandas al 5 %.",
+      "how": "Salir de las bandas indica que los coeficientes o la varianza cambian en la muestra."
+    },
+    "tobit": {
+      "term": "Modelo Tobit",
+      "what": "Regresión de una variable latente observada solo por encima de un umbral (censura).",
+      "how": "Los coeficientes son del modelo latente; los efectos sobre E[y|x] son menores. MCO está sesgado con censura."
+    },
+    "sobredispersion": {
+      "term": "Sobredispersión",
+      "what": "Varianza de los conteos mayor que su media, incompatible con Poisson.",
+      "how": "p < 0.05: usa binomial negativa o errores robustos."
+    },
+    "frontera_estocastica": {
+      "term": "Frontera estocástica",
+      "what": "Producción máxima alcanzable con ruido simétrico v e ineficiencia u ≥ 0.",
+      "how": "Eficiencia media cercana a 1 indica poca ineficiencia; se necesita sesgo negativo en los residuos MCO."
+    },
+    "sur": {
+      "term": "Ecuaciones aparentemente no relacionadas (SUR)",
+      "what": "Estimación conjunta de varias ecuaciones con errores correlacionados.",
+      "how": "Si los errores se correlacionan (p < 0.05), SUR es más eficiente que MCO ecuación por ecuación."
+    },
+    "no_parametrico": {
+      "term": "Métodos no paramétricos",
+      "what": "Estimación o contraste sin suponer una forma funcional o distribución concreta.",
+      "how": "Más flexibles y robustos, pero requieren más datos; el ancho de banda controla el suavizado."
+    },
+    "intervalo_prediccion": {
+      "term": "Intervalo de predicción",
+      "what": "Rango para una nueva observación: suma la incertidumbre de la media y la del error.",
+      "how": "Siempre más ancho que el intervalo de confianza de la media; su cobertura debe acercarse a la nominal."
+    },
+    "regresion_cuantil": {
+      "term": "Regresión por cuantiles",
+      "what": "Estima la relación en distintos cuantiles de y, no solo en la media.",
+      "how": "Pendientes distintas entre cuantiles indican efectos heterogéneos o heterocedasticidad."
+    },
+    "potencia": {
+      "term": "Potencia de un contraste",
+      "what": "Probabilidad de rechazar H₀ cuando el efecto supuesto es real (1 − β).",
+      "how": "Se busca al menos 0.8; depende del tamaño del efecto, de n y de α."
+    }
+  }
+}

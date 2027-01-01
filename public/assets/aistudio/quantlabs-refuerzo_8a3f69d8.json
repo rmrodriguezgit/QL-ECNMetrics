@@ -1,0 +1,185 @@
+{
+  "app_version": "0.23.0",
+  "edges": [
+    {
+      "id": "datos-data-agente-data",
+      "source": "datos",
+      "source_port": "data",
+      "target": "agente",
+      "target_port": "data"
+    },
+    {
+      "id": "datos-data-agente_sarsa-data",
+      "source": "datos",
+      "source_port": "data",
+      "target": "agente_sarsa",
+      "target_port": "data"
+    },
+    {
+      "id": "datos-data-agente_costoso-data",
+      "source": "datos",
+      "source_port": "data",
+      "target": "agente_costoso",
+      "target_port": "data"
+    },
+    {
+      "id": "agente-result-reporte-result",
+      "source": "agente",
+      "source_port": "result",
+      "target": "reporte",
+      "target_port": "result"
+    }
+  ],
+  "lesson": {
+    "missing_tools": [
+      "Agentes con redes (DQN) y estados continuos",
+      "Múltiples activos y tamaño de posición continuo"
+    ],
+    "module": "RL01",
+    "objective": "Entrenar agentes con acciones corto/efectivo/largo sobre rendimientos diarios con regímenes de volatilidad y comparar Q-learning, SARSA y el efecto de costos altos fuera de muestra frente a comprar y mantener.",
+    "references": [
+      "B27",
+      "B24"
+    ],
+    "steps": [
+      {
+        "expected": "2500 filas con retorno, momentum_20, volatilidad_20 y regimen (el régimen real solo es referencia; el agente no lo ve).",
+        "instruction": "Genera 2500 rendimientos diarios con dos regímenes: calma (media +0.08 %, desviación 0.9 %) y crisis (media −0.12 %, desviación 2.2 %), persistentes (permanecen con probabilidad 0.99 y 0.97). momentum_20 y volatilidad_20 se calculan solo con los 20 rendimientos hasta hoy.",
+        "node_id": "datos",
+        "question": "¿Qué variable distingue mejor los regímenes: el momentum o la volatilidad?",
+        "title": "1. Rendimientos con regímenes"
+      },
+      {
+        "expected": "Política de sincronización por volatilidad: largo con volatilidad baja y fuera (efectivo o corto) con volatilidad alta. En esta semilla supera a comprar y mantener en la prueba (+62 % frente a −22 %), lo que depende del tramo de prueba.",
+        "instruction": "Estado = tercil de volatilidad_20 de hoy y la posición actual; acción = corto, efectivo o largo; recompensa = posición × rendimiento de mañana − 5 pb por unidad de cambio. α = 0.01 (las recompensas diarias son muy ruidosas), γ = 0.9, 200 episodios con ε decreciente en el 70 % inicial; la política codiciosa se evalúa en el 30 % final.",
+        "node_id": "agente",
+        "question": "Cambia la semilla del generador: ¿se sostiene la ventaja sobre comprar y mantener?",
+        "title": "2. Agente Q-learning"
+      },
+      {
+        "expected": "Una política parecida a la de Q-learning, con valores Q distintos: SARSA aprende el valor de la política que explora.",
+        "instruction": "Mismo problema con SARSA, que aprende el valor de la política que explora en lugar del de la mejor acción.",
+        "node_id": "agente_sarsa",
+        "question": "¿En qué se diferencia el objetivo de Q-learning y el de SARSA?",
+        "title": "3. Agente SARSA"
+      },
+      {
+        "expected": "Muchos menos cambios de posición (15 frente a 65): como el estado incluye la posición actual, el agente aprende que cambiar cuesta y solo lo hace cuando compensa.",
+        "instruction": "Repite con 50 pb por cambio de posición.",
+        "node_id": "agente_costoso",
+        "question": "¿A partir de qué costo deja de convenir cambiar de posición? Sube cost_bps hasta que el agente se quede quieto.",
+        "title": "4. Costos altos"
+      },
+      {
+        "expected": "Conclusión sobre política, algoritmo y costos.",
+        "instruction": "Compara los tres agentes con la evidencia de las tablas y curvas de capital.",
+        "node_id": "reporte",
+        "question": "¿Qué pedirías antes de usar un agente así con datos reales?",
+        "title": "5. Interpretar"
+      }
+    ],
+    "title": "Aprendizaje por refuerzo: un agente que opera un activo"
+  },
+  "nodes": [
+    {
+      "id": "datos",
+      "node_version": "1.0.0",
+      "parameters": {
+        "n": 2500,
+        "scenario": "regime_returns",
+        "seed": 42
+      },
+      "position": {
+        "x": 0,
+        "y": 170
+      },
+      "type": "synthetic"
+    },
+    {
+      "id": "agente",
+      "node_version": "1.0.0",
+      "parameters": {
+        "alpha": 0.01,
+        "bins": 3,
+        "cost_bps": 5,
+        "episodes": 200,
+        "epsilon": 0.05,
+        "fraction": 0.7,
+        "gamma": 0.9,
+        "method": "q_learning",
+        "periods_per_year": 252,
+        "returns": "retorno",
+        "seed": 42,
+        "state": "volatilidad_20",
+        "unit": "decimal"
+      },
+      "position": {
+        "x": 320,
+        "y": 0
+      },
+      "type": "rl_agent"
+    },
+    {
+      "id": "agente_sarsa",
+      "node_version": "1.0.0",
+      "parameters": {
+        "alpha": 0.01,
+        "bins": 3,
+        "cost_bps": 5,
+        "episodes": 200,
+        "epsilon": 0.05,
+        "fraction": 0.7,
+        "gamma": 0.9,
+        "method": "sarsa",
+        "periods_per_year": 252,
+        "returns": "retorno",
+        "seed": 42,
+        "state": "volatilidad_20",
+        "unit": "decimal"
+      },
+      "position": {
+        "x": 320,
+        "y": 170
+      },
+      "type": "rl_agent"
+    },
+    {
+      "id": "agente_costoso",
+      "node_version": "1.0.0",
+      "parameters": {
+        "alpha": 0.01,
+        "bins": 3,
+        "cost_bps": 50,
+        "episodes": 200,
+        "epsilon": 0.05,
+        "fraction": 0.7,
+        "gamma": 0.9,
+        "method": "q_learning",
+        "periods_per_year": 252,
+        "returns": "retorno",
+        "seed": 42,
+        "state": "volatilidad_20",
+        "unit": "decimal"
+      },
+      "position": {
+        "x": 320,
+        "y": 340
+      },
+      "type": "rl_agent"
+    },
+    {
+      "id": "reporte",
+      "node_version": "1.0.0",
+      "parameters": {
+        "note": "¿Qué política aprende el agente y por qué funciona en esta serie? Compara Q-learning, SARSA y el agente con costos de 50 pb usando la política (valores Q por estado y posición), el rendimiento de prueba frente a comprar y mantener y los cambios de posición."
+      },
+      "position": {
+        "x": 640,
+        "y": 0
+      },
+      "type": "report"
+    }
+  ],
+  "schema_version": "1.0.0",
+  "title": "RL01 · Aprendizaje por refuerzo: un agente que opera un activo"
+}

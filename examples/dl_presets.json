@@ -1,0 +1,415 @@
+[
+  {
+    "id": "dl01-red-multicapa-mco",
+    "module": "DL01",
+    "title": "DL01 · Red multicapa capa por capa frente a MCO",
+    "category": "Deep Learning",
+    "description": "Construye una red multicapa (Entrada → Densa 32 ReLU → Dropout 0.1 → Densa 16 tanh → Salida lineal) y la compara fuera de muestra frente a MCO en y = sin(x) + ruido.",
+    "tools": [
+      "Generador de escenarios",
+      "Separar entrenamiento/prueba",
+      "Capa de entrada",
+      "Capa intermedia",
+      "Capa de salida",
+      "Entrenar red multicapa",
+      "Evaluar predicciones",
+      "OLS múltiple",
+      "Resumen ejecutivo"
+    ],
+    "project": {
+      "schema_version": "1.0.0",
+      "title": "DL01 · Red multicapa capa por capa frente a MCO",
+      "nodes": [
+        {
+          "id": "datos",
+          "node_version": "1.0.0",
+          "label": "Datos no lineales",
+          "parameters": {
+            "n": 600,
+            "scenario": "nonlinear",
+            "seed": 42
+          },
+          "position": { "x": 0, "y": 340 },
+          "type": "synthetic",
+          "visible": true
+        },
+        {
+          "id": "particion",
+          "node_version": "1.0.0",
+          "label": "Entrenamiento y prueba",
+          "parameters": {
+            "fraction": 0.75,
+            "train_ratio": 0.75,
+            "method": "aleatorio",
+            "seed": 42
+          },
+          "position": { "x": 274, "y": 339 },
+          "type": "split",
+          "visible": true
+        },
+        {
+          "id": "entrada",
+          "node_version": "1.0.0",
+          "label": "Capa de entrada",
+          "parameters": {
+            "features": "x",
+            "standardize": "si"
+          },
+          "position": { "x": 0, "y": 0 },
+          "type": "nn_input",
+          "visible": true
+        },
+        {
+          "id": "capa_1",
+          "node_version": "1.0.0",
+          "label": "Capa oculta 1",
+          "parameters": {
+            "activation": "relu",
+            "layer_type": "densa",
+            "rate": 0.2,
+            "units": 32
+          },
+          "position": { "x": 320, "y": 0 },
+          "type": "nn_layer",
+          "visible": true
+        },
+        {
+          "id": "dropout",
+          "node_version": "1.0.0",
+          "label": "Dropout",
+          "parameters": {
+            "activation": "relu",
+            "layer_type": "dropout",
+            "rate": 0.1,
+            "units": 16
+          },
+          "position": { "x": 640, "y": 0 },
+          "type": "nn_layer",
+          "visible": true
+        },
+        {
+          "id": "capa_2",
+          "node_version": "1.0.0",
+          "label": "Capa oculta 2",
+          "parameters": {
+            "activation": "tanh",
+            "layer_type": "densa",
+            "rate": 0.2,
+            "units": 16
+          },
+          "position": { "x": 960, "y": 0 },
+          "type": "nn_layer",
+          "visible": true
+        },
+        {
+          "id": "salida",
+          "node_version": "1.0.0",
+          "label": "Capa de salida",
+          "parameters": {
+            "task": "regresion",
+            "y": "y"
+          },
+          "position": { "x": 1290, "y": 7 },
+          "type": "nn_output",
+          "visible": true
+        },
+        {
+          "id": "entrenar",
+          "node_version": "1.0.0",
+          "label": "Entrenar",
+          "parameters": {
+            "batch_size": 32,
+            "epochs": 400,
+            "l2": 0.0001,
+            "learning_rate": 0.01,
+            "optimizer": "adam",
+            "patience": 30,
+            "seed": 42,
+            "validation": 0.2
+          },
+          "position": { "x": 1600, "y": 170 },
+          "type": "nn_train",
+          "visible": true
+        },
+        {
+          "id": "evaluar_red",
+          "node_version": "1.0.0",
+          "label": "Evaluar la red",
+          "parameters": {},
+          "position": { "x": 1920, "y": 170 },
+          "type": "evaluate",
+          "visible": true
+        },
+        {
+          "id": "mco",
+          "node_version": "1.0.0",
+          "label": "MCO de referencia",
+          "parameters": {
+            "covariance": "classic",
+            "features": "x",
+            "x_cols": "x",
+            "y": "y"
+          },
+          "position": { "x": 1382, "y": 414 },
+          "type": "multiple_ols",
+          "visible": true
+        },
+        {
+          "id": "evaluar_mco",
+          "node_version": "1.0.0",
+          "label": "Evaluar MCO",
+          "parameters": {},
+          "position": { "x": 1920, "y": 510 },
+          "type": "evaluate",
+          "visible": true
+        },
+        {
+          "id": "reporte",
+          "node_version": "1.0.0",
+          "label": "Interpretar",
+          "parameters": {
+            "title": "DL01 · Red multicapa vs MCO",
+            "note": "¿Cuánto mejora la red a MCO en la muestra de prueba? Usa el RMSE de ambas evaluaciones, la curva de pérdida y la arquitectura."
+          },
+          "position": { "x": 2240, "y": 170 },
+          "type": "report",
+          "visible": true
+        }
+      ],
+      "edges": [
+        { "id": "datos-data-particion-data", "source": "datos", "source_port": "data", "target": "particion", "target_port": "data" },
+        { "id": "entrada-network-capa_1-network", "source": "entrada", "source_port": "network", "target": "capa_1", "target_port": "network" },
+        { "id": "capa_1-network-dropout-network", "source": "capa_1", "source_port": "network", "target": "dropout", "target_port": "network" },
+        { "id": "dropout-network-capa_2-network", "source": "dropout", "source_port": "network", "target": "capa_2", "target_port": "network" },
+        { "id": "capa_2-network-salida-network", "source": "capa_2", "source_port": "network", "target": "salida", "target_port": "network" },
+        { "id": "salida-network-entrenar-network", "source": "salida", "source_port": "network", "target": "entrenar", "target_port": "network" },
+        { "id": "particion-train-entrenar-data", "source": "particion", "source_port": "train", "target": "entrenar", "target_port": "data" },
+        { "id": "entrenar-model-evaluar_red-model", "source": "entrenar", "source_port": "model", "target": "evaluar_red", "target_port": "model" },
+        { "id": "particion-test-evaluar_red-data", "source": "particion", "source_port": "test", "target": "evaluar_red", "target_port": "data" },
+        { "id": "particion-train-mco-data", "source": "particion", "source_port": "train", "target": "mco", "target_port": "data" },
+        { "id": "mco-model-evaluar_mco-model", "source": "mco", "source_port": "model", "target": "evaluar_mco", "target_port": "model" },
+        { "id": "particion-test-evaluar_mco-data", "source": "particion", "source_port": "test", "target": "evaluar_mco", "target_port": "data" },
+        { "id": "evaluar_red-result-reporte-result", "source": "evaluar_red", "source_port": "result", "target": "reporte", "target_port": "result" }
+      ],
+      "lesson": {
+        "module": "DL01",
+        "title": "Red multicapa capa por capa frente a MCO",
+        "objective": "Construir una red multicapa definiendo la capa de entrada, dos capas densas con un dropout intermedio y la capa de salida, y compararla con MCO fuera de muestra en una relación no lineal.",
+        "references": ["B09", "B13"],
+        "steps": [
+          { "node_id": "datos", "title": "1. Datos no lineales", "instruction": "Genera y = sen(x) + ruido con x entre −3 y 3.", "expected": "600 filas con x e y.", "question": "¿Una recta puede capturar esta relación?" },
+          { "node_id": "particion", "title": "2. Entrenamiento y prueba", "instruction": "Separa 75 % para entrenar y 25 % para probar.", "expected": "450 filas de entrenamiento y 150 de prueba.", "question": "¿Por qué la prueba no se usa al entrenar?" },
+          { "node_id": "entrada", "title": "3. Capa de entrada", "instruction": "Define la capa de entrada: una neurona por variable (x), estandarizada con la media y DE del bloque de ajuste.", "expected": "Arquitectura con 1 variable de entrada.", "question": "¿Por qué conviene estandarizar las entradas?" },
+          { "node_id": "capa_1", "title": "4. Capa oculta 1", "instruction": "Añade una capa densa de 32 neuronas ReLU: calcula max(0, W·x + b).", "expected": "64 parámetros (32 pesos + 32 sesgos).", "question": "¿Qué aporta la no linealidad de ReLU?" },
+          { "node_id": "dropout", "title": "5. Dropout", "instruction": "Añade un dropout de 10 %: al entrenar apaga al azar neuronas de la capa anterior.", "expected": "Capa sin parámetros.", "question": "¿Por qué el dropout reduce el sobreajuste?" },
+          { "node_id": "capa_2", "title": "6. Capa oculta 2", "instruction": "Añade una capa densa de 16 neuronas tanh.", "expected": "32·16 + 16 = 528 parámetros.", "question": "¿Qué cambia si usas ReLU en lugar de tanh?" },
+          { "node_id": "salida", "title": "7. Capa de salida", "instruction": "Cierra la red con una neurona lineal para y (regresión, error cuadrático).", "expected": "Red completa con 609 parámetros.", "question": "¿Qué activación usarías para una probabilidad?" },
+          { "node_id": "entrenar", "title": "8. Entrenar", "instruction": "Entrena con Adam, mini-lotes de 32, L2 y parada temprana sobre el 20 % final del entrenamiento.", "expected": "Curvas de pérdida de ajuste y validación; se conservan los pesos de la mejor época.", "question": "¿En qué época deja de mejorar la validación?" },
+          { "node_id": "evaluar_red", "title": "9. Evaluar la red", "instruction": "Evalúa la red en la muestra de prueba.", "expected": "RMSE cercano al ruido (0,1).", "question": "¿Se parece el RMSE de prueba al de validación?" },
+          { "node_id": "mco", "title": "10. MCO de referencia", "instruction": "Ajusta MCO con la misma muestra de entrenamiento.", "expected": "Una recta: no capta la curvatura.", "question": "¿Qué pendiente obtiene MCO?" },
+          { "node_id": "evaluar_mco", "title": "11. Evaluar MCO", "instruction": "Evalúa MCO en la misma prueba.", "expected": "RMSE mucho mayor que el de la red.", "question": "¿Cuánto mayor es su error?" },
+          { "node_id": "reporte", "title": "12. Interpretar", "instruction": "Compara ambos modelos con la evidencia de las salidas.", "expected": "Conclusión con RMSE, arquitectura y curva de pérdida.", "question": "¿Cuándo preferirías MCO aunque la red prediga mejor?" }
+        ]
+      }
+    }
+  },
+  {
+    "id": "dl02-red-clasificacion-logit",
+    "module": "DL02",
+    "title": "DL02 · Red multicapa para clasificación frente a logit",
+    "category": "Deep Learning",
+    "description": "Construye una red multicapa de clasificación binaria (Entrada → Densa 8 ReLU → Densa 4 ReLU → Salida sigmoide, 57 parámetros) y la compara fuera de muestra frente a un Logit MLE (2 parámetros).",
+    "tools": [
+      "Generador de escenarios",
+      "Separar entrenamiento/prueba",
+      "Capa de entrada",
+      "Capa intermedia",
+      "Capa de salida",
+      "Entrenar red multicapa",
+      "Logit binario",
+      "Evaluar predicciones",
+      "Resumen ejecutivo"
+    ],
+    "project": {
+      "schema_version": "1.0.0",
+      "title": "DL02 · Red multicapa para clasificación frente a logit",
+      "nodes": [
+        {
+          "id": "datos",
+          "node_version": "1.0.0",
+          "label": "Datos binarios (Logit)",
+          "parameters": {
+            "n": 800,
+            "scenario": "logistic",
+            "seed": 42
+          },
+          "position": { "x": 0, "y": 320 },
+          "type": "synthetic",
+          "visible": true
+        },
+        {
+          "id": "particion",
+          "node_version": "1.0.0",
+          "label": "Entrenamiento y prueba",
+          "parameters": {
+            "fraction": 0.75,
+            "train_ratio": 0.75,
+            "method": "aleatorio",
+            "seed": 42
+          },
+          "position": { "x": 280, "y": 320 },
+          "type": "split",
+          "visible": true
+        },
+        {
+          "id": "entrada",
+          "node_version": "1.0.0",
+          "label": "Capa de entrada",
+          "parameters": {
+            "features": "x",
+            "standardize": "si"
+          },
+          "position": { "x": 0, "y": 20 },
+          "type": "nn_input",
+          "visible": true
+        },
+        {
+          "id": "capa_1",
+          "node_version": "1.0.0",
+          "label": "Capa oculta 1 (8 ReLU)",
+          "parameters": {
+            "activation": "relu",
+            "layer_type": "densa",
+            "rate": 0.2,
+            "units": 8
+          },
+          "position": { "x": 300, "y": 20 },
+          "type": "nn_layer",
+          "visible": true
+        },
+        {
+          "id": "capa_2",
+          "node_version": "1.0.0",
+          "label": "Capa oculta 2 (4 ReLU)",
+          "parameters": {
+            "activation": "relu",
+            "layer_type": "densa",
+            "rate": 0.2,
+            "units": 4
+          },
+          "position": { "x": 600, "y": 20 },
+          "type": "nn_layer",
+          "visible": true
+        },
+        {
+          "id": "salida",
+          "node_version": "1.0.0",
+          "label": "Capa de salida (Sigmoide)",
+          "parameters": {
+            "task": "clasificacion",
+            "y": "clase"
+          },
+          "position": { "x": 900, "y": 20 },
+          "type": "nn_output",
+          "visible": true
+        },
+        {
+          "id": "entrenar",
+          "node_version": "1.0.0",
+          "label": "Entrenar red",
+          "parameters": {
+            "batch_size": 32,
+            "epochs": 300,
+            "l2": 0.0001,
+            "learning_rate": 0.01,
+            "optimizer": "adam",
+            "patience": 30,
+            "seed": 42,
+            "validation": 0.2
+          },
+          "position": { "x": 1220, "y": 140 },
+          "type": "nn_train",
+          "visible": true
+        },
+        {
+          "id": "evaluar_red",
+          "node_version": "1.0.0",
+          "label": "Evaluar red (8-4-1)",
+          "parameters": {},
+          "position": { "x": 1540, "y": 140 },
+          "type": "evaluate",
+          "visible": true
+        },
+        {
+          "id": "logit",
+          "node_version": "1.0.0",
+          "label": "Modelo Logit (MLE)",
+          "parameters": {
+            "features": "x",
+            "x_cols": "x",
+            "y": "clase",
+            "method": "logit"
+          },
+          "position": { "x": 900, "y": 420 },
+          "type": "logit",
+          "visible": true
+        },
+        {
+          "id": "evaluar_logit",
+          "node_version": "1.0.0",
+          "label": "Evaluar Logit",
+          "parameters": {},
+          "position": { "x": 1540, "y": 420 },
+          "type": "evaluate",
+          "visible": true
+        },
+        {
+          "id": "reporte",
+          "node_version": "1.0.0",
+          "label": "Comparativa DL02",
+          "parameters": {
+            "title": "DL02 · Red multicapa vs Logit",
+            "note": "Cuando el proceso generador es lineal en log-odds, el Logit iguala el desempeño predictivo de la red (Exactitud, Brier y Log-Loss) con solo 2 parámetros interpretables frente a 57 parámetros de caja negra."
+          },
+          "position": { "x": 1860, "y": 140 },
+          "type": "report",
+          "visible": true
+        }
+      ],
+      "edges": [
+        { "id": "datos-data-particion-data", "source": "datos", "source_port": "data", "target": "particion", "target_port": "data" },
+        { "id": "entrada-network-capa_1-network", "source": "entrada", "source_port": "network", "target": "capa_1", "target_port": "network" },
+        { "id": "capa_1-network-capa_2-network", "source": "capa_1", "source_port": "network", "target": "capa_2", "target_port": "network" },
+        { "id": "capa_2-network-salida-network", "source": "capa_2", "source_port": "network", "target": "salida", "target_port": "network" },
+        { "id": "salida-network-entrenar-network", "source": "salida", "source_port": "network", "target": "entrenar", "target_port": "network" },
+        { "id": "particion-train-entrenar-data", "source": "particion", "source_port": "train", "target": "entrenar", "target_port": "data" },
+        { "id": "entrenar-model-evaluar_red-model", "source": "entrenar", "source_port": "model", "target": "evaluar_red", "target_port": "model" },
+        { "id": "particion-test-evaluar_red-data", "source": "particion", "source_port": "test", "target": "evaluar_red", "target_port": "data" },
+        { "id": "particion-train-logit-data", "source": "particion", "source_port": "train", "target": "logit", "target_port": "data" },
+        { "id": "logit-model-evaluar_logit-model", "source": "logit", "source_port": "model", "target": "evaluar_logit", "target_port": "model" },
+        { "id": "particion-test-evaluar_logit-data", "source": "particion", "source_port": "test", "target": "evaluar_logit", "target_port": "data" },
+        { "id": "evaluar_red-result-reporte-result", "source": "evaluar_red", "source_port": "result", "target": "reporte", "target_port": "result" }
+      ],
+      "lesson": {
+        "module": "DL02",
+        "title": "Red multicapa para clasificación frente a logit",
+        "objective": "Construir una red multicapa con salida sigmoide y entropía cruzada binaria (8-4-1, 57 parámetros) y compararla fuera de muestra frente a un modelo Logit MLE (2 parámetros) cuando el DGP es lineal en log-odds.",
+        "missing_tools": [],
+        "references": ["B06", "B09"],
+        "steps": [
+          { "node_id": "datos", "title": "1. Datos binarios", "instruction": "Genera 800 observaciones con x ~ N(0, 1) y P(clase=1|x) = Λ(−0.4 + 1.2x).", "expected": "800 filas con columnas x (float) y clase (0/1).", "question": "¿Por qué usamos la función logística para simular probabilidades?" },
+          { "node_id": "particion", "title": "2. Entrenamiento y prueba", "instruction": "Divide aleatoriamente 75 % para entrenamiento y 25 % para prueba con semilla 42.", "expected": "600 filas de entrenamiento y 200 de prueba.", "question": "¿Por qué es vital evaluar ambos modelos en el mismo conjunto de prueba?" },
+          { "node_id": "entrada", "title": "3. Capa de entrada", "instruction": "Define 1 variable de entrada (x) con estandarización activa (ajustada solo en entrenamiento).", "expected": "Arquitectura con 1 variable y 0 parámetros.", "question": "¿Qué pasaría si estandarizamos con toda la muestra antes de dividir?" },
+          { "node_id": "capa_1", "title": "4. Capa oculta 1", "instruction": "Agrega una capa densa de 8 neuronas con activación ReLU.", "expected": "(1 × 8) + 8 = 16 parámetros.", "question": "¿De dónde salen exactamente los 16 parámetros de esta capa?" },
+          { "node_id": "capa_2", "title": "5. Capa oculta 2", "instruction": "Agrega una segunda capa densa de 4 neuronas con activación ReLU.", "expected": "(8 × 4) + 4 = 36 parámetros (52 acumulados).", "question": "¿Aporta capacidad adicional frente a una sola capa lineal?" },
+          { "node_id": "salida", "title": "6. Capa de salida", "instruction": "Cierra la red con 1 neurona sigmoide y pérdida de entropía cruzada binaria para 'clase'.", "expected": "(4 × 1) + 1 = 5 parámetros; red completa con 57 parámetros.", "question": "¿Por qué sigmoide y no activación lineal para una clase 0/1?" },
+          { "node_id": "entrenar", "title": "7. Entrenar red", "instruction": "Entrena con Adam (lr=0.01), L2=0.0001, mini-lotes de 32, validación 20 % y parada temprana (paciencia 30).", "expected": "Curvas de pérdida y exactitud; se restauran los pesos de la mejor época.", "question": "¿Cuándo conviene detener el entrenamiento por parada temprana?" },
+          { "node_id": "evaluar_red", "title": "8. Evaluar red", "instruction": "Predice probabilidades fuera de muestra en las 200 filas de prueba sin reajustar.", "expected": "Exactitud, RMSE (√Brier), Brier Score, Log-Loss y matriz de confusión.", "question": "¿Qué diferencia hay entre exactitud y Log-Loss?" },
+          { "node_id": "logit", "title": "9. Modelo Logit (MLE)", "instruction": "Ajusta regresión logística por máxima verosimilitud sobre las mismas 600 filas de entrenamiento.", "expected": "Intercepto cercano a −0.4 y pendiente cercana a +1.2 (solo 2 parámetros).", "question": "¿Por qué los coeficientes del Logit son directamente interpretables?" },
+          { "node_id": "evaluar_logit", "title": "10. Evaluar Logit", "instruction": "Evalúa el Logit sobre las mismas 200 filas de prueba.", "expected": "Exactitud y RMSE (√Brier) comparables a los de la red multicapa.", "question": "¿Logra la red superar claramente al Logit en este DGP?" },
+          { "node_id": "reporte", "title": "11. Comparativa y parsimonia", "instruction": "Consolida ambos modelos (incluyendo evaluar_logit sin cable explícito) y analiza curvas y coeficientes.", "expected": "Tabla lado a lado: 57 vs. 2 parámetros con desempeño similar.", "question": "¿Qué modelo elegirías en producción bajo el principio de parsimonia?" }
+        ]
+      }
+    }
+  }
+]

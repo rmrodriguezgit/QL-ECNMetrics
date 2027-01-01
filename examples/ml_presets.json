@@ -1,0 +1,200 @@
+[
+  {
+    "id": "ml-01-rf-vs-ridge",
+    "module": "ML01",
+    "title": "ML Regresión: RandomForest vs Ridge (SPY)",
+    "category": "ML · DL · RL · QL",
+    "description": "Predicción causal de rendimiento logarítmico (t+1) en SPY usando RSI(14), MACD(12,26,9), Bollinger(20,2σ) y lags(2), comparando RandomForest frente a Ridge en TR/VA/TE (MAE/MSA, MSE, RMSE y R²).",
+    "tools": [
+      "Datos OHLCV (SPY)",
+      "Rendimiento logarítmico",
+      "RSI / MACD / Bollinger",
+      "Capa de Entrada (Input)",
+      "RandomForest vs Ridge",
+      "Evaluador y Diagnóstico"
+    ],
+    "project": {
+      "schema_version": "1.0.0",
+      "title": "ML01 · Predicción de log_return (RandomForest vs Ridge)",
+      "nodes": [
+        { "id": "ohlcv_s", "type": "ohlcv", "node_version": "1.0.0", "label": "OHLCV SPY", "parameters": { "ticker": "SPY", "interval": "1d", "start": "2023-01-01", "end": "2026-01-01", "bars": 520 }, "position": { "x": 20, "y": 170 }, "visible": false },
+        { "id": "r_log", "type": "log_return", "node_version": "1.0.0", "label": "Rend. log (target)", "parameters": { "column": "Close", "periods": 1, "nan_policy": "keep", "anti_leakage": "off" }, "position": { "x": 240, "y": 170 }, "visible": false },
+        { "id": "ta_rsi", "type": "rsi", "node_version": "1.0.0", "label": "RSI(14)", "parameters": { "column": "Close", "window": 14, "overbought": 70, "oversold": 30, "nan_policy": "keep", "anti_leakage": "off" }, "position": { "x": 460, "y": 170 }, "visible": false },
+        { "id": "ta_macd", "type": "macd", "node_version": "1.0.0", "label": "MACD(12,26,9)", "parameters": { "column": "Close", "fast_period": 12, "slow_period": 26, "signal_period": 9, "nan_policy": "keep", "anti_leakage": "off" }, "position": { "x": 680, "y": 170 }, "visible": false },
+        { "id": "ta_bb", "type": "bollinger_bands", "node_version": "1.0.0", "label": "Bollinger(20, 2σ)", "parameters": { "column": "Close", "window": 20, "num_std": 2, "nan_policy": "keep", "anti_leakage": "off" }, "position": { "x": 900, "y": 170 }, "visible": false },
+        { "id": "in_ml", "type": "ml_input", "node_version": "1.0.0", "label": "InputLayer (TR/VA/TE)", "parameters": { "features": "rsi_value,macd_hist,bb_pct_b,bb_width", "target": "log_return", "target_shift": "next", "task": "regression", "lags": 2, "poly_degree": 1, "scaler": "StandardScaler", "split_mode": "chronological", "train_ratio": 0.65, "val_ratio": 0.2, "seed": 42 }, "position": { "x": 240, "y": 360 }, "visible": true },
+        { "id": "rf_mod", "type": "ml_classical", "node_version": "1.0.0", "label": "RandomForest vs Ridge", "parameters": { "model": "random_forest", "alpha": 1.0, "n_estimators": 25, "max_depth": 4, "compare_baseline": "ridge", "seed": 42 }, "position": { "x": 520, "y": 360 }, "visible": true },
+        { "id": "eval_ml", "type": "ml_evaluator", "node_version": "1.0.0", "label": "Evaluador TR/VA/TE", "parameters": { "overfit_gap_pct": 20, "min_r2_good": 0.05, "title": "ML01 · RandomForest vs Ridge (SPY)" }, "position": { "x": 800, "y": 360 }, "visible": true }
+      ],
+      "edges": [
+        { "id": "e1", "source": "ohlcv_s", "target": "r_log", "source_port": "data", "target_port": "data" },
+        { "id": "e2", "source": "r_log", "target": "ta_rsi", "source_port": "data", "target_port": "data" },
+        { "id": "e3", "source": "ta_rsi", "target": "ta_macd", "source_port": "data", "target_port": "data" },
+        { "id": "e4", "source": "ta_macd", "target": "ta_bb", "source_port": "data", "target_port": "data" },
+        { "id": "e5", "source": "ta_bb", "target": "in_ml", "source_port": "data", "target_port": "data" },
+        { "id": "e6", "source": "in_ml", "target": "rf_mod", "source_port": "pipeline", "target_port": "pipeline" },
+        { "id": "e7", "source": "rf_mod", "target": "eval_ml", "source_port": "pipeline", "target_port": "pipeline" }
+      ],
+      "lesson": {
+        "module": "ML01",
+        "title": "Comparativa de Machine Learning clásico con protección anti-leakage",
+        "objective": "Entrenar RandomForestRegressor y compararlo contra Ridge sobre rendimientos logarítmicos futuros (t+1), auditando MAE, MSE, RMSE y R² en TR/VA/TE.",
+        "references": ["B01", "B22"],
+        "steps": [
+          { "node_id": "in_ml", "title": "Verificar split y Scaler solo en TR", "instruction": "Ejecuta hasta InputLayer para auditar dimensionalidad (n × d) y ausencia de NaN.", "expected": "Scaler ajustado exclusivamente sobre filas de entrenamiento (TR).", "question": "¿Por qué no debe escalarse el dataset completo antes de dividir?" },
+          { "node_id": "rf_mod", "title": "Entrenar RandomForest vs Ridge", "instruction": "Observa la diferencia entre un ensamble no lineal y una regresión lineal regularizada.", "expected": "Comparativa directa de error en TR, VA y TE.", "question": "¿Qué señal revela si RandomForest tiene R² alto en TR pero negativo en VA?" },
+          { "node_id": "eval_ml", "title": "Revisar semáforo de diagnóstico", "instruction": "Inspecciona MAE/MSA, MSE, RMSE, R², curva de aprendizaje y recomendaciones.", "expected": "Diagnóstico automático de Subajuste, Sobreajuste o Ajuste Óptimo.", "question": "¿Qué ajuste aplicarías primero si el semáforo marca sobreajuste?" }
+        ]
+      }
+    }
+  },
+  {
+    "id": "ml-02-dl-layered-mlp",
+    "module": "ML02",
+    "title": "DL por Capas: Dense(64, ReLU) → Dense(32, Tanh) → Sigmoid (AAPL)",
+    "category": "ML · DL · RL · QL",
+    "description": "Red neuronal profunda modular en modo Partitura con optimizador AdamW, Dropout (0.2) y EarlyStopping para clasificar dirección alcista/bajista en AAPL, inspeccionando activaciones por capa y curvas Loss TR vs VA.",
+    "tools": [
+      "Datos OHLCV (AAPL)",
+      "RSI / MACD",
+      "InputLayer",
+      "Dense(64, ReLU, Drop 0.2)",
+      "Dense(32, Tanh)",
+      "Output(1, Sigmoid)",
+      "AdamW + EarlyStopping",
+      "Evaluador TR/VA/TE"
+    ],
+    "project": {
+      "schema_version": "1.0.0",
+      "title": "ML02 · Arquitectura DL por Capas (AAPL)",
+      "nodes": [
+        { "id": "ohlcv_a", "type": "ohlcv", "node_version": "1.0.0", "label": "OHLCV AAPL", "parameters": { "ticker": "AAPL", "interval": "1d", "start": "2023-01-01", "end": "2026-01-01", "bars": 520 }, "position": { "x": 20, "y": 140 }, "visible": false },
+        { "id": "r_a", "type": "log_return", "node_version": "1.0.0", "label": "log_return", "parameters": { "column": "Close", "periods": 1, "nan_policy": "keep", "anti_leakage": "off" }, "position": { "x": 240, "y": 140 }, "visible": false },
+        { "id": "rsi_a", "type": "rsi", "node_version": "1.0.0", "label": "RSI(14)", "parameters": { "column": "Close", "window": 14, "overbought": 70, "oversold": 30, "nan_policy": "keep", "anti_leakage": "off" }, "position": { "x": 460, "y": 140 }, "visible": false },
+        { "id": "macd_a", "type": "macd", "node_version": "1.0.0", "label": "MACD(12,26,9)", "parameters": { "column": "Close", "fast_period": 12, "slow_period": 26, "signal_period": 9, "nan_policy": "keep", "anti_leakage": "off" }, "position": { "x": 680, "y": 140 }, "visible": false },
+        { "id": "dl_in", "type": "ml_input", "node_version": "1.0.0", "label": "InputLayer (Binaria)", "parameters": { "features": "rsi_value,macd_line,macd_signal,macd_hist,log_return", "target": "log_return", "target_shift": "next", "task": "classification_bin", "lags": 1, "poly_degree": 1, "scaler": "StandardScaler", "split_mode": "chronological", "train_ratio": 0.65, "val_ratio": 0.2, "seed": 42 }, "position": { "x": 20, "y": 340 }, "visible": true },
+        { "id": "dl_h1", "type": "ml_hidden", "node_version": "1.0.0", "label": "Capa Oculta 1 (64 ReLU)", "parameters": { "layer_type": "Dense", "units": "64", "activation": "ReLU", "dropout": 0.2, "norm": "LayerNorm", "l1": 0, "l2": 0.001, "enabled": "true", "seed": 11 }, "position": { "x": 260, "y": 340 }, "visible": true },
+        { "id": "dl_h2", "type": "ml_hidden", "node_version": "1.0.0", "label": "Capa Oculta 2 (32 Tanh)", "parameters": { "layer_type": "Dense", "units": "32", "activation": "Tanh", "dropout": 0.1, "norm": "None", "l1": 0, "l2": 0.001, "enabled": "true", "seed": 22 }, "position": { "x": 500, "y": 340 }, "visible": true },
+        { "id": "dl_out", "type": "ml_output", "node_version": "1.0.0", "label": "Output(1, Sigmoid)", "parameters": { "output_mode": "classification_bin", "activation": "Sigmoid", "threshold": 0.5, "optimize_threshold": "true", "horizon": 1 }, "position": { "x": 740, "y": 340 }, "visible": false },
+        { "id": "dl_opt", "type": "ml_optimizer", "node_version": "1.0.0", "label": "Optimizador AdamW", "parameters": { "optimizer": "AdamW", "learning_rate": 0.008, "weight_decay": 0.002, "batch_size": "32", "epochs": 45, "scheduler": "CosineAnnealing", "early_stopping": "10", "seed": 42 }, "position": { "x": 500, "y": 510 }, "visible": true },
+        { "id": "dl_ev", "type": "ml_evaluator", "node_version": "1.0.0", "label": "Evaluador DL TR/VA/TE", "parameters": { "overfit_gap_pct": 20, "min_r2_good": 0.05, "title": "ML02 · Red Neuronal Modular (AAPL)" }, "position": { "x": 760, "y": 510 }, "visible": true }
+      ],
+      "edges": [
+        { "id": "e1", "source": "ohlcv_a", "target": "r_a", "source_port": "data", "target_port": "data" },
+        { "id": "e2", "source": "r_a", "target": "rsi_a", "source_port": "data", "target_port": "data" },
+        { "id": "e3", "source": "rsi_a", "target": "macd_a", "source_port": "data", "target_port": "data" },
+        { "id": "e4", "source": "macd_a", "target": "dl_in", "source_port": "data", "target_port": "data" },
+        { "id": "e5", "source": "dl_in", "target": "dl_h1", "source_port": "pipeline", "target_port": "pipeline" },
+        { "id": "e6", "source": "dl_h1", "target": "dl_h2", "source_port": "pipeline", "target_port": "pipeline" },
+        { "id": "e7", "source": "dl_h2", "target": "dl_out", "source_port": "pipeline", "target_port": "pipeline" },
+        { "id": "e8", "source": "dl_out", "target": "dl_opt", "source_port": "pipeline", "target_port": "pipeline" },
+        { "id": "e9", "source": "dl_opt", "target": "dl_ev", "source_port": "pipeline", "target_port": "pipeline" }
+      ],
+      "lesson": {
+        "module": "ML02",
+        "title": "Deep Learning en Modo Partitura: inspección capa por capa",
+        "objective": "Construir y auditar cada capa oculta por separado (activaciones, neuronas muertas, PCA 2D) y entrenar con AdamW + EarlyStopping detectando sobreajuste en vivo.",
+        "references": ["B22"],
+        "steps": [
+          { "node_id": "dl_h1", "title": "Inspeccionar Capa 1 (64, ReLU)", "instruction": "Haz clic en 'Ejecutar rama' para ver histograma de activaciones, neuronas muertas y proyección 2D.", "expected": "Norma ||W|| saludable y proporción moderada de ReLU en cero.", "question": "¿Qué ocurre con el porcentaje de neuronas muertas si cambias ReLU por LeakyReLU?" },
+          { "node_id": "dl_h2", "title": "Inspeccionar Capa 2 (32, Tanh)", "instruction": "Compara la distribución simétrica de Tanh [-1, 1] frente a ReLU.", "expected": "Activaciones acotadas y centradas alrededor de cero.", "question": "¿Por qué puedes duplicar o desactivar esta capa sin reconectar todo el flujo?" },
+          { "node_id": "dl_ev", "title": "Curvas Loss TR vs VA y Matriz de Confusión", "instruction": "Revisa exactitud, F1, ROC-AUC, Log-Loss y semáforo Overfitting/Underfitting.", "expected": "EarlyStopping frena el entrenamiento si la pérdida de VA deja de mejorar.", "question": "¿Qué efecto tendría subir Dropout a 0.45?" }
+        ]
+      }
+    }
+  },
+  {
+    "id": "ml-03-rl-trading-btc",
+    "module": "ML03",
+    "title": "RL Trading Agent: PPO sobre BTC-USD",
+    "category": "ML · DL · RL · QL",
+    "description": "Agente de Reinforcement Learning (PPO) operando en TradingEnv sobre BTC-USD con estado EMA(9)/SMA(21), RSI(14) y VWAP(20), maximizando Differential Sharpe Ratio neto de comisiones en TR/VA/TE.",
+    "tools": [
+      "Datos OHLCV (BTC-USD)",
+      "EMA(9) / SMA(21)",
+      "RSI(14) & VWAP(20)",
+      "InputLayer",
+      "Agente RL (PPO)",
+      "Evaluador TR/VA/TE"
+    ],
+    "project": {
+      "schema_version": "1.0.0",
+      "title": "ML03 · Agente RL (PPO) Trading BTC-USD",
+      "nodes": [
+        { "id": "ohlcv_b", "type": "ohlcv", "node_version": "1.0.0", "label": "OHLCV BTC-USD", "parameters": { "ticker": "BTC-USD", "interval": "1d", "start": "2023-06-01", "end": "2026-01-01", "bars": 520 }, "position": { "x": 20, "y": 150 }, "visible": false },
+        { "id": "rb", "type": "log_return", "node_version": "1.0.0", "label": "log_return", "parameters": { "column": "Close", "periods": 1, "nan_policy": "keep", "anti_leakage": "off" }, "position": { "x": 240, "y": 150 }, "visible": false },
+        { "id": "mab", "type": "ma_crossover", "node_version": "1.0.0", "label": "EMA(9) / SMA(21)", "parameters": { "column": "Close", "fast_type": "EMA", "fast_window": 9, "slow_type": "SMA", "slow_window": 21, "nan_policy": "keep", "anti_leakage": "off" }, "position": { "x": 460, "y": 150 }, "visible": false },
+        { "id": "rsib", "type": "rsi", "node_version": "1.0.0", "label": "RSI(14)", "parameters": { "column": "Close", "window": 14, "overbought": 70, "oversold": 30, "nan_policy": "keep", "anti_leakage": "off" }, "position": { "x": 680, "y": 150 }, "visible": false },
+        { "id": "vwapb", "type": "vwap", "node_version": "1.0.0", "label": "VWAP(20)", "parameters": { "window": 20, "nan_policy": "keep", "anti_leakage": "off" }, "position": { "x": 900, "y": 150 }, "visible": false },
+        { "id": "rl_in", "type": "ml_input", "node_version": "1.0.0", "label": "Estado Sₜ (InputLayer)", "parameters": { "features": "ma_spread,ma_regime,rsi_value,vwap_dist_pct", "target": "log_return", "target_shift": "next", "task": "regression", "lags": 0, "poly_degree": 1, "scaler": "StandardScaler", "split_mode": "chronological", "train_ratio": 0.6, "val_ratio": 0.2, "seed": 42 }, "position": { "x": 240, "y": 350 }, "visible": true },
+        { "id": "rl_ppo", "type": "rl_agent", "node_version": "1.0.0", "label": "Agente PPO (5 bps)", "parameters": { "algorithm": "PPO", "reward_fn": "diff_sharpe", "fee_bps": 5, "episodes": 40, "gamma": 0.95, "learning_rate": 0.008, "seed": 42 }, "position": { "x": 520, "y": 350 }, "visible": true },
+        { "id": "rl_ev", "type": "ml_evaluator", "node_version": "1.0.0", "label": "Evaluador RL", "parameters": { "overfit_gap_pct": 35, "min_r2_good": 0.0, "title": "ML03 · Agente RL PPO (BTC-USD)" }, "position": { "x": 800, "y": 350 }, "visible": true }
+      ],
+      "edges": [
+        { "id": "e1", "source": "ohlcv_b", "target": "rb", "source_port": "data", "target_port": "data" },
+        { "id": "e2", "source": "rb", "target": "mab", "source_port": "data", "target_port": "data" },
+        { "id": "e3", "source": "mab", "target": "rsib", "source_port": "data", "target_port": "data" },
+        { "id": "e4", "source": "rsib", "target": "vwapb", "source_port": "data", "target_port": "data" },
+        { "id": "e5", "source": "vwapb", "target": "rl_in", "source_port": "data", "target_port": "data" },
+        { "id": "e6", "source": "rl_in", "target": "rl_ppo", "source_port": "pipeline", "target_port": "pipeline" },
+        { "id": "e7", "source": "rl_ppo", "target": "rl_ev", "source_port": "pipeline", "target_port": "pipeline" }
+      ],
+      "lesson": {
+        "module": "ML03",
+        "title": "Reinforcement Learning financiero con costos de transacción",
+        "objective": "Entrenar un agente PPO/DQN/A2C en un entorno de trading evaluando recompensa acumulada, curva de capital frente a Buy & Hold, Sharpe y Max Drawdown.",
+        "references": ["B01", "B22"],
+        "steps": [
+          { "node_id": "rl_in", "title": "Construir vector de estado Sₜ", "instruction": "Verifica la normalización exclusiva en TR de spread de medias, régimen, RSI y distancia a VWAP.", "expected": "Estado sin NaN y target alineado a t+1.", "question": "¿Por qué incluimos la posición previa en el estado Sₜ del agente?" },
+          { "node_id": "rl_ppo", "title": "Entrenar política PPO", "instruction": "Compara la recompensa por episodio en TR vs VA y observa la curva de capital neta de comisiones (5 bps).", "expected": "Curva de capital con divisiones TR, VA y TE claramente visibles.", "question": "¿Cómo cambia el comportamiento del agente si aumentas la comisión a 25 bps?" }
+        ]
+      }
+    }
+  },
+  {
+    "id": "ml-04-ql-quantile-naftrac",
+    "module": "ML04",
+    "title": "QL Cuantílico: Bandas P10 / P50 / P90 (NAFTRAC.MX)",
+    "category": "ML · DL · RL · QL",
+    "description": "Econometría cuantitativa híbrida sobre NAFTRAC.MX: estima intervalos de riesgo P10, P50 y P90 mediante Regresión Cuantílica (pérdida Pinball) sobre RLA y volatilidad de Bollinger.",
+    "tools": [
+      "Datos OHLCV (NAFTRAC.MX)",
+      "RLA móvil (10)",
+      "Bollinger(20, 2σ)",
+      "InputLayer",
+      "QuantileRegressor (P10/P50/P90)",
+      "Evaluador TR/VA/TE"
+    ],
+    "project": {
+      "schema_version": "1.0.0",
+      "title": "ML04 · Bandas Cuantílicas P10/P50/P90 (NAFTRAC.MX)",
+      "nodes": [
+        { "id": "ohlcv_n", "type": "ohlcv", "node_version": "1.0.0", "label": "OHLCV NAFTRAC.MX", "parameters": { "ticker": "NAFTRAC.MX", "interval": "1d", "start": "2023-01-01", "end": "2026-01-01", "bars": 520 }, "position": { "x": 20, "y": 150 }, "visible": false },
+        { "id": "rlan", "type": "cumulative_log_return", "node_version": "1.0.0", "label": "RLA móvil (10)", "parameters": { "column": "Close", "input_mode": "price", "window": 10, "nan_policy": "keep", "anti_leakage": "off" }, "position": { "x": 250, "y": 150 }, "visible": false },
+        { "id": "bbn", "type": "bollinger_bands", "node_version": "1.0.0", "label": "Bollinger(20, 2σ)", "parameters": { "column": "Close", "window": 20, "num_std": 2, "nan_policy": "keep", "anti_leakage": "off" }, "position": { "x": 490, "y": 150 }, "visible": false },
+        { "id": "rsin", "type": "rsi", "node_version": "1.0.0", "label": "RSI(14)", "parameters": { "column": "Close", "window": 14, "overbought": 70, "oversold": 30, "nan_policy": "keep", "anti_leakage": "off" }, "position": { "x": 730, "y": 150 }, "visible": false },
+        { "id": "ql_in", "type": "ml_input", "node_version": "1.0.0", "label": "InputLayer QL", "parameters": { "features": "rla,bb_width,bb_pct_b,rsi_value", "target": "rla", "target_shift": "next", "task": "regression", "lags": 1, "poly_degree": 1, "scaler": "RobustScaler", "split_mode": "chronological", "train_ratio": 0.65, "val_ratio": 0.2, "seed": 42 }, "position": { "x": 240, "y": 350 }, "visible": true },
+        { "id": "ql_qreg", "type": "ql_model", "node_version": "1.0.0", "label": "Cuantiles P10/P50/P90 (Personalizable)", "parameters": { "model": "quantile_reg", "model_name": "", "q_low": 0.1, "q_mid": 0.5, "q_high": 0.9, "irls_iters": 35, "har_short": 1, "har_medium": 5, "har_long": 22, "bin_threshold": 0, "class_threshold": 0.5, "cal_bins": 5, "epochs": 160, "learning_rate": 0.12, "alpha": 0.25, "seed": 42 }, "position": { "x": 520, "y": 350 }, "visible": true },
+        { "id": "ql_ev", "type": "ml_evaluator", "node_version": "1.0.0", "label": "Evaluador Cobertura QL", "parameters": { "overfit_gap_pct": 25, "min_r2_good": 0.05, "title": "ML04 · Bandas Cuantílicas QL (Reproducible)" }, "position": { "x": 800, "y": 350 }, "visible": true }
+      ],
+      "edges": [
+        { "id": "e1", "source": "ohlcv_n", "target": "rlan", "source_port": "data", "target_port": "data" },
+        { "id": "e2", "source": "rlan", "target": "bbn", "source_port": "data", "target_port": "data" },
+        { "id": "e3", "source": "bbn", "target": "rsin", "source_port": "data", "target_port": "data" },
+        { "id": "e4", "source": "rsin", "target": "ql_in", "source_port": "data", "target_port": "data" },
+        { "id": "e5", "source": "ql_in", "target": "ql_qreg", "source_port": "pipeline", "target_port": "pipeline" },
+        { "id": "e6", "source": "ql_qreg", "target": "ql_ev", "source_port": "pipeline", "target_port": "pipeline" }
+      ],
+      "lesson": {
+        "module": "ML04",
+        "title": "Econometría cuantílica y bandas de riesgo predictivas",
+        "objective": "Estimar simultáneamente los cuantiles P10, P50 y P90 sobre RLA para evaluar asimetría de colas y cobertura empírica fuera de muestra.",
+        "references": ["B01", "B22"],
+        "steps": [
+          { "node_id": "ql_qreg", "title": "Ajustar cuantiles configurables", "instruction": "Revisa la cobertura empírica en TE (idealmente cercana a 80% para P10–P90) y prueba cambiar q_low/q_high (ej. 0.05/0.95) o renombrar el nodo con doble clic.", "expected": "Bandas dinámicas acordes a los cuantiles elegidos y reproducibles con la misma semilla.", "question": "¿Qué ventaja tiene la regresión cuantílica frente a intervalos Gaussianos homocedásticos?" },
+          { "node_id": "ql_ev", "title": "Contrastar TR/VA/TE y probar HAR-RV", "instruction": "Cambia 'Familia QL' a 'HAR-RV' (ajustando horizontes corto/medio/largo) o 'Probabilidad Calibrada' (bins y umbral) para comparar paradigmas desde cero.", "expected": "Evaluación side-by-side y diagnóstico automático de generalización con el nombre personalizado del modelo.", "question": "¿Por qué usamos RobustScaler en presencia de colas pesadas financieras?" }
+        ]
+      }
+    }
+  }
+]

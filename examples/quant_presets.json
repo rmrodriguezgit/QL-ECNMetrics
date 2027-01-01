@@ -1,0 +1,455 @@
+[
+  {
+    "id": "q01-multi-ticker-tech",
+    "module": "Q01",
+    "title": "Multi-Ticker Tech y Mercado (Base 100, RLA y TA)",
+    "category": "Portafolio y Riesgo",
+    "description": "Descarga simultáneamente AAPL, MSFT, NVDA y GOOGL con SPY como benchmark aparte (excluido del portafolio). Compara Base 100, RLA, indicadores técnicos a ancho completo, correlación, matriz de riesgo y Monte Carlo multi-activo con referencia SPY.",
+    "tools": ["multi_ticker", "risk_metrics", "monte_carlo"],
+    "project": {
+      "schema_version": "1.0.0",
+      "title": "Q01 · Multi-Ticker Tech y Mercado",
+      "nodes": [
+        {
+          "id": "mt",
+          "type": "multi_ticker",
+          "node_version": "1.0.0",
+          "label": "Multi-Ticker Tech (4 + SPY ref)",
+          "parameters": {
+            "tickers": "AAPL,MSFT,NVDA,GOOGL",
+            "benchmark": "SPY",
+            "interval": "1d",
+            "align": "ffill",
+            "start": "2024-01-01",
+            "end": "2026-01-01",
+            "bars": 360,
+            "fast_window": 9,
+            "slow_window": 21,
+            "rf": 0.04
+          },
+          "position": { "x": 60, "y": 150 },
+          "visible": true
+        },
+        {
+          "id": "rm",
+          "type": "risk_metrics",
+          "node_version": "1.0.0",
+          "label": "Matriz de Riesgo y Desempeño",
+          "parameters": {
+            "benchmark": "SPY",
+            "rf": 0.04
+          },
+          "position": { "x": 430, "y": 70 },
+          "visible": true
+        },
+        {
+          "id": "mc",
+          "type": "monte_carlo",
+          "node_version": "1.0.0",
+          "label": "Monte Carlo Multi-Activo + Ref",
+          "parameters": {
+            "column": "AAPL",
+            "benchmark": "SPY",
+            "method": "gbm",
+            "horizon": 60,
+            "paths": 500,
+            "seed": 2026
+          },
+          "position": { "x": 430, "y": 250 },
+          "visible": true
+        }
+      ],
+      "edges": [
+        {
+          "id": "e_mt_rm",
+          "source": "mt",
+          "target": "rm",
+          "source_port": "multi",
+          "target_port": "multi"
+        },
+        {
+          "id": "e_mt_mc",
+          "source": "mt",
+          "target": "mc",
+          "source_port": "multi",
+          "target_port": "multi"
+        }
+      ],
+      "lesson": {
+        "module": "Q01",
+        "title": "Análisis comparativo multi-activo y correlación",
+        "objective": "Comparar desempeño relativo Base 100 / RLA, indicadores técnicos vectorizados y matriz de correlación entre cinco activos líderes.",
+        "references": ["B01", "B22"],
+        "steps": [
+          {
+            "node_id": "mt",
+            "title": "Descarga y alineación multi-ticker",
+            "instruction": "Inspecciona las curvas Base 100, el RLA acumulado, la tabla TA lado a lado y la matriz de correlación.",
+            "expected": "5 activos alineados con matriz de correlación simétrica y diagonal igual a 1.0.",
+            "question": "¿Qué par de activos ofrece menor correlación para diversificar el riesgo?"
+          },
+          {
+            "node_id": "rm",
+            "title": "Comparar ratios y VaR/CVaR",
+            "instruction": "Audita Sharpe, Sortino, VaR 95%/99% (Paramétrico, Histórico y Cornish–Fisher), CVaR y Beta respecto a SPY.",
+            "expected": "CVaR ≥ VaR en todos los activos y Beta de SPY igual a 1.0.",
+            "question": "¿Por qué el VaR de Cornish–Fisher difiere del paramétrico cuando hay asimetría y colas pesadas?"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "q02-markowitz-risk-parity",
+    "module": "Q02",
+    "title": "Portafolio Markowitz, Risk Parity y Backtest OOS",
+    "category": "Portafolio y Riesgo",
+    "description": "Construye GMVP, Max Sharpe, Risk Parity (ERC), 1/N y Black-Litterman sobre QQQ, GLD, TLT y BTC-USD usando SPY como benchmark de referencia aparte (excluido de los pesos), con Frontera Eficiente, Ledoit-Wolf y backtest OOS ($10,000).",
+    "tools": ["multi_ticker", "portfolio_opt", "risk_metrics"],
+    "project": {
+      "schema_version": "1.0.0",
+      "title": "Q02 · Markowitz, Risk Parity y Backtest OOS",
+      "nodes": [
+        {
+          "id": "mt",
+          "type": "multi_ticker",
+          "node_version": "1.0.0",
+          "label": "Universo Multi-Activo (4 + SPY)",
+          "parameters": {
+            "tickers": "QQQ,GLD,TLT,BTC-USD",
+            "benchmark": "SPY",
+            "interval": "1d",
+            "align": "ffill",
+            "start": "2024-01-01",
+            "end": "2026-01-01",
+            "bars": 420,
+            "fast_window": 9,
+            "slow_window": 21,
+            "rf": 0.04
+          },
+          "position": { "x": 40, "y": 170 },
+          "visible": true
+        },
+        {
+          "id": "opt",
+          "type": "portfolio_opt",
+          "node_version": "1.0.0",
+          "label": "Optimización Markowitz + ERC",
+          "parameters": {
+            "benchmark": "SPY",
+            "rf": 0.04,
+            "cov_estimator": "ledoit_wolf",
+            "allow_short": "false",
+            "min_weight": 0,
+            "max_weight": 0.55,
+            "mc_samples": 2500,
+            "rebalance": "monthly",
+            "fee_bps": 5,
+            "slippage_bps": 2,
+            "train_ratio": 0.7,
+            "bl_views": "GLD>TLT:0.03"
+          },
+          "position": { "x": 380, "y": 170 },
+          "visible": true
+        },
+        {
+          "id": "rm",
+          "type": "risk_metrics",
+          "node_version": "1.0.0",
+          "label": "Riesgo Activos y Portafolios",
+          "parameters": {
+            "benchmark": "SPY",
+            "rf": 0.04
+          },
+          "position": { "x": 730, "y": 170 },
+          "visible": true
+        }
+      ],
+      "edges": [
+        {
+          "id": "e_mt_opt",
+          "source": "mt",
+          "target": "opt",
+          "source_port": "multi",
+          "target_port": "multi"
+        },
+        {
+          "id": "e_mt_rm",
+          "source": "mt",
+          "target": "rm",
+          "source_port": "multi",
+          "target_port": "multi"
+        },
+        {
+          "id": "e_opt_rm",
+          "source": "opt",
+          "target": "rm",
+          "source_port": "portfolio",
+          "target_port": "portfolio"
+        }
+      ],
+      "lesson": {
+        "module": "Q02",
+        "title": "Frontera eficiente, paridad de riesgo y validación OOS",
+        "objective": "Evaluar cómo distintas reglas de asignación se comportan fuera de muestra considerando rebalanceo mensual y costos de transacción.",
+        "references": ["B22"],
+        "steps": [
+          {
+            "node_id": "opt",
+            "title": "Analizar Frontera Eficiente y pesos",
+            "instruction": "Compara las ponderaciones y contribuciones al riesgo de GMVP, Max Sharpe, Risk Parity (ERC), 1/N y Black-Litterman.",
+            "expected": "Pesos suman 100%, GMVP logra menor varianza que 1/N y Risk Parity equilibra el aporte de riesgo.",
+            "question": "¿Por qué Risk Parity suele reducir la concentración en BTC-USD frente a 1/N?"
+          },
+          {
+            "node_id": "rm",
+            "title": "Auditar desempeño ajustado por riesgo",
+            "instruction": "Compara Alfa de Jensen, Tracking Error, Information Ratio, Calmar y Max Drawdown entre activos individuales y carteras.",
+            "expected": "Las carteras diversificadas mejoran el perfil retorno/volatilidad frente a activos aislados.",
+            "question": "¿Cómo impacta el estimador Ledoit-Wolf frente a la covarianza muestral en periodos turbulentos?"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "q03-garch-volatility-family",
+    "module": "Q03",
+    "title": "Familia GARCH en BTC-USD (Colas Pesadas Student-t)",
+    "category": "Series y Volatilidad",
+    "description": "Diagnostica estacionariedad y efecto ARCH en BTC-USD con la batería estadística (ADF, KPSS, PP, Jarque–Bera, Ljung–Box, ARCH-LM) y compara GARCH, EGARCH y GJR-GARCH bajo innovaciones t de Student.",
+    "tools": ["ohlcv", "log_return", "stat_tests", "garch_model"],
+    "project": {
+      "schema_version": "1.0.0",
+      "title": "Q03 · Volatilidad Condicional GARCH (BTC-USD)",
+      "nodes": [
+        {
+          "id": "src",
+          "type": "ohlcv",
+          "node_version": "1.0.0",
+          "label": "BTC-USD (OHLCV)",
+          "parameters": {
+            "ticker": "BTC-USD",
+            "interval": "1d",
+            "bars": 420
+          },
+          "position": { "x": 40, "y": 170 },
+          "visible": true
+        },
+        {
+          "id": "lret",
+          "type": "log_return",
+          "node_version": "1.0.0",
+          "label": "Rendimiento Logarítmico",
+          "parameters": {
+            "column": "Close",
+            "periods": 1
+          },
+          "position": { "x": 320, "y": 170 },
+          "visible": true
+        },
+        {
+          "id": "st",
+          "type": "stat_tests",
+          "node_version": "1.0.0",
+          "label": "Batería ADF/KPSS/PP/ARCH",
+          "parameters": {
+            "columns": "Close,log_return"
+          },
+          "position": { "x": 620, "y": 70 },
+          "visible": true
+        },
+        {
+          "id": "garch",
+          "type": "garch_model",
+          "node_version": "1.0.0",
+          "label": "GARCH Family (Student-t)",
+          "parameters": {
+            "column": "log_return",
+            "variant": "GJR-GARCH",
+            "dist": "t",
+            "horizon": 15,
+            "compare_variants": "true"
+          },
+          "position": { "x": 620, "y": 260 },
+          "visible": true
+        }
+      ],
+      "edges": [
+        {
+          "id": "e_src_lret",
+          "source": "src",
+          "target": "lret",
+          "source_port": "data",
+          "target_port": "data"
+        },
+        {
+          "id": "e_lret_st",
+          "source": "lret",
+          "target": "st",
+          "source_port": "data",
+          "target_port": "data"
+        },
+        {
+          "id": "e_lret_garch",
+          "source": "lret",
+          "target": "garch",
+          "source_port": "data",
+          "target_port": "data"
+        }
+      ],
+      "lesson": {
+        "module": "Q03",
+        "title": "Agrupamiento de volatilidad y efecto apalancamiento",
+        "objective": "Verificar heterocedasticidad condicional con ARCH-LM y seleccionar la mejor variante GARCH por AIC/BIC.",
+        "references": ["B16"],
+        "steps": [
+          {
+            "node_id": "st",
+            "title": "Confirmar estacionariedad y efecto ARCH",
+            "instruction": "Revisa ADF/KPSS en Close vs log_return y evalúa Jarque–Bera y ARCH-LM.",
+            "expected": "log_return estacionario; recomendación automática para modelar volatilidad.",
+            "question": "¿Por qué no es válido ajustar GARCH directamente sobre el nivel de precios Close?"
+          },
+          {
+            "node_id": "garch",
+            "title": "Comparar GARCH, EGARCH y GJR-GARCH",
+            "instruction": "Examina la volatilidad condicional frente a la realizada, el VaR dinámico 95%/99% y la tabla AIC/BIC.",
+            "expected": "Persistencia finita, pronóstico de volatilidad a 15 sesiones y ranking por AIC/BIC.",
+            "question": "¿Qué indica un parámetro γ significativo en GJR-GARCH o EGARCH?"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "q04-sarimax-exog-ta",
+    "module": "Q04",
+    "title": "SARIMAX con Indicadores Técnicos Exógenos (shift 1)",
+    "category": "Series y Volatilidad",
+    "description": "Pronostica el rendimiento logarítmico de NVDA combinando un modelo SARIMAX con variables exógenas de análisis técnico (RSI y Volume Ratio) rezagadas automáticamente con shift(1) para evitar data leakage.",
+    "tools": ["ohlcv", "log_return", "rsi", "volume_indicators", "sarimax_model"],
+    "project": {
+      "schema_version": "1.0.0",
+      "title": "Q04 · SARIMAX con Exógenas TA (NVDA)",
+      "nodes": [
+        {
+          "id": "src",
+          "type": "ohlcv",
+          "node_version": "1.0.0",
+          "label": "NVDA (OHLCV)",
+          "parameters": {
+            "ticker": "NVDA",
+            "interval": "1d",
+            "bars": 360
+          },
+          "position": { "x": 30, "y": 170 },
+          "visible": true
+        },
+        {
+          "id": "lret",
+          "type": "log_return",
+          "node_version": "1.0.0",
+          "label": "Rendimiento Log",
+          "parameters": {
+            "column": "Close",
+            "periods": 1
+          },
+          "position": { "x": 270, "y": 170 },
+          "visible": false
+        },
+        {
+          "id": "rsi",
+          "type": "rsi",
+          "node_version": "1.0.0",
+          "label": "RSI (14)",
+          "parameters": {
+            "column": "Close",
+            "window": 14,
+            "shift": 0
+          },
+          "position": { "x": 510, "y": 170 },
+          "visible": false
+        },
+        {
+          "id": "vol",
+          "type": "volume_indicators",
+          "node_version": "1.0.0",
+          "label": "OBV / Volume Ratio / MFI",
+          "parameters": {
+            "window": 20,
+            "shift": 0
+          },
+          "position": { "x": 750, "y": 170 },
+          "visible": false
+        },
+        {
+          "id": "sarimax",
+          "type": "sarimax_model",
+          "node_version": "1.0.0",
+          "label": "SARIMAX(1,0,1) + Exóg TA",
+          "parameters": {
+            "column": "log_return",
+            "exog_cols": "rsi_value,vol_ratio",
+            "p": 1,
+            "d": 0,
+            "q": 1,
+            "P": 0,
+            "D": 0,
+            "Q": 0,
+            "s": 5,
+            "horizon": 10,
+            "auto_select": "true"
+          },
+          "position": { "x": 1020, "y": 170 },
+          "visible": true
+        }
+      ],
+      "edges": [
+        {
+          "id": "e_src_lret",
+          "source": "src",
+          "target": "lret",
+          "source_port": "data",
+          "target_port": "data"
+        },
+        {
+          "id": "e_lret_rsi",
+          "source": "lret",
+          "target": "rsi",
+          "source_port": "data",
+          "target_port": "data"
+        },
+        {
+          "id": "e_rsi_vol",
+          "source": "rsi",
+          "target": "vol",
+          "source_port": "data",
+          "target_port": "data"
+        },
+        {
+          "id": "e_vol_sarimax",
+          "source": "vol",
+          "target": "sarimax",
+          "source_port": "data",
+          "target_port": "data"
+        }
+      ],
+      "lesson": {
+        "module": "Q04",
+        "title": "Econometría de pronóstico condicional anti-leakage",
+        "objective": "Construir un modelo SARIMAX con selección automática AIC y regresores técnicos rezagados shift(1).",
+        "references": ["B14", "B16"],
+        "steps": [
+          {
+            "node_id": "sarimax",
+            "title": "Auditar especificación, exógenas y residuos",
+            "instruction": "Revisa el orden seleccionado por AIC, los coeficientes de rsi_value y vol_ratio rezagados, y las pruebas Ljung–Box, Jarque–Bera y ARCH-LM.",
+            "expected": "Pronóstico a 10 sesiones con bandas de confianza al 95% y diagnósticos residuales completos.",
+            "question": "¿Por qué es obligatorio aplicar shift(1) a las variables exógenas TA al pronosticar t?"
+          }
+        ]
+      }
+    }
+  }
+]

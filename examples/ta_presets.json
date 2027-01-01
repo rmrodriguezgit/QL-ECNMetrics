@@ -1,0 +1,478 @@
+[
+  {
+    "id": "ta-01-returns-rla",
+    "module": "TA01",
+    "title": "Anatomía de Rendimientos y RLA (SPY)",
+    "category": "Análisis Técnico",
+    "description": "Compara rendimiento simple (Rₜ), rendimiento logarítmico (rₜ), capitalización geométrica acumulada (CRₜ) y Rendimiento Logarítmico Acumulado (RLA = Σrᵢ = ln(Pₜ/P₀)) sobre SPY (últimos 3 años).",
+    "tools": [
+      "Datos OHLCV (SPY)",
+      "Rendimiento simple",
+      "Rendimiento logarítmico",
+      "Rendimiento acumulado",
+      "RLA (log acumulado)"
+    ],
+    "project": {
+      "schema_version": "1.0.0",
+      "title": "TA01 · Anatomía de Rendimientos y RLA (SPY)",
+      "nodes": [
+        {
+          "id": "ohlcv_spy",
+          "type": "ohlcv",
+          "node_version": "1.0.0",
+          "label": "OHLCV SPY (3 años)",
+          "parameters": {
+            "ticker": "SPY",
+            "interval": "1d",
+            "start": "2023-01-01",
+            "end": "2026-01-01",
+            "bars": 520
+          },
+          "position": { "x": 30, "y": 170 },
+          "visible": false
+        },
+        {
+          "id": "ret_simple",
+          "type": "simple_return",
+          "node_version": "1.0.0",
+          "label": "Rendimiento simple (Rₜ)",
+          "parameters": {
+            "column": "Close",
+            "periods": 1,
+            "nan_policy": "keep",
+            "anti_leakage": "off"
+          },
+          "position": { "x": 290, "y": 170 },
+          "visible": true
+        },
+        {
+          "id": "ret_log",
+          "type": "log_return",
+          "node_version": "1.0.0",
+          "label": "Rendimiento log (rₜ)",
+          "parameters": {
+            "column": "Close",
+            "periods": 1,
+            "nan_policy": "keep",
+            "anti_leakage": "off"
+          },
+          "position": { "x": 550, "y": 170 },
+          "visible": true
+        },
+        {
+          "id": "cum_ret",
+          "type": "cumulative_return",
+          "node_version": "1.0.0",
+          "label": "Acumulado geométrico (CRₜ)",
+          "parameters": {
+            "return_col": "simple_return",
+            "base_value": 1,
+            "nan_policy": "keep",
+            "anti_leakage": "off"
+          },
+          "position": { "x": 810, "y": 80 },
+          "visible": true
+        },
+        {
+          "id": "rla_node",
+          "type": "cumulative_log_return",
+          "node_version": "1.0.0",
+          "label": "RLA acumulado (Σrᵢ)",
+          "parameters": {
+            "column": "log_return",
+            "input_mode": "log_return",
+            "window": 0,
+            "nan_policy": "keep",
+            "anti_leakage": "off"
+          },
+          "position": { "x": 810, "y": 260 },
+          "visible": true
+        }
+      ],
+      "edges": [
+        { "id": "e1", "source": "ohlcv_spy", "target": "ret_simple", "source_port": "data", "target_port": "data" },
+        { "id": "e2", "source": "ret_simple", "target": "ret_log", "source_port": "data", "target_port": "data" },
+        { "id": "e3", "source": "ret_log", "target": "cum_ret", "source_port": "data", "target_port": "data" },
+        { "id": "e4", "source": "cum_ret", "target": "rla_node", "source_port": "data", "target_port": "data" }
+      ],
+      "lesson": {
+        "module": "TA01",
+        "title": "Aditividad de rendimientos logarítmicos frente a capitalización geométrica",
+        "objective": "Comparar simple_return, log_return, cumulative_return y RLA sobre SPY verificando que exp(RLAₜ) − 1 coincide exactamente con CRₜ.",
+        "references": ["B01"],
+        "steps": [
+          {
+            "node_id": "ohlcv_spy",
+            "title": "Cargar serie OHLCV de SPY",
+            "instruction": "Descarga velas diarias de SPY desde Yahoo Finance (o usa respaldo sintético reproducible offline).",
+            "expected": "Columnas Open, High, Low, Close y Volume sin valores faltantes críticos.",
+            "question": "¿Por qué es preferible trabajar con rendimientos en lugar de precios en niveles en econometría financiera?"
+          },
+          {
+            "node_id": "ret_simple",
+            "title": "Rendimiento simple diario Rₜ",
+            "instruction": "Observa la media, desviación estándar y el warmup de 1 observación inicial.",
+            "expected": "Rₜ = (Pₜ − Pₜ₋₁) / Pₜ₋₁ con NaN únicamente en la primera fila.",
+            "question": "¿Qué desventaja tienen los rendimientos simples al agregar múltiples períodos?"
+          },
+          {
+            "node_id": "ret_log",
+            "title": "Rendimiento logarítmico rₜ",
+            "instruction": "Compara rₜ frente a Rₜ en días de alta volatilidad.",
+            "expected": "rₜ ≈ Rₜ para cambios pequeños, pero rₜ ≤ Rₜ siempre por la concavidad de ln(1+x).",
+            "question": "¿Qué ventaja algebraica ofrece la suma Σrᵢ?"
+          },
+          {
+            "node_id": "rla_node",
+            "title": "Verificar identidad RLA vs CR",
+            "instruction": "Compara el valor de 'Equiv. simple' (exp(RLA) − 1) frente al rendimiento acumulado geométrico.",
+            "expected": "Coincidencia numérica entre exp(RLAₜ) − 1 y CRₜ en todo el horizonte.",
+            "question": "¿Cómo usarías una ventana móvil de 20 días en RLA para medir momentum mensual?"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "ta-02-ema-sma-rsi",
+    "module": "TA02",
+    "title": "Cruce Híbrido EMA(9)/SMA(21) + Filtro RSI(14) (BTC-USD)",
+    "category": "Análisis Técnico",
+    "description": "Detecta regímenes de tendencia en Bitcoin combinando cruce híbrido EMA rápida (9) vs SMA lenta (21) y filtrando señales con RSI de Wilder (14) < 70 para evitar compras en sobrecompra.",
+    "tools": [
+      "Datos OHLCV (BTC-USD)",
+      "Cruce de medias (EMA/SMA)",
+      "RSI (Wilder 14)"
+    ],
+    "project": {
+      "schema_version": "1.0.0",
+      "title": "TA02 · EMA(9) vs SMA(21) + Filtro RSI (BTC-USD)",
+      "nodes": [
+        {
+          "id": "ohlcv_btc",
+          "type": "ohlcv",
+          "node_version": "1.0.0",
+          "label": "OHLCV BTC-USD",
+          "parameters": {
+            "ticker": "BTC-USD",
+            "interval": "1d",
+            "start": "2023-06-01",
+            "end": "2026-01-01",
+            "bars": 520
+          },
+          "position": { "x": 40, "y": 170 },
+          "visible": false
+        },
+        {
+          "id": "ma_cross",
+          "type": "ma_crossover",
+          "node_version": "1.0.0",
+          "label": "Cruce EMA(9) vs SMA(21)",
+          "parameters": {
+            "column": "Close",
+            "fast_type": "EMA",
+            "fast_window": 9,
+            "slow_type": "SMA",
+            "slow_window": 21,
+            "nan_policy": "keep",
+            "anti_leakage": "off"
+          },
+          "position": { "x": 340, "y": 170 },
+          "visible": true
+        },
+        {
+          "id": "rsi_filter",
+          "type": "rsi",
+          "node_version": "1.0.0",
+          "label": "RSI(14) + Filtro de régimen",
+          "parameters": {
+            "column": "Close",
+            "window": 14,
+            "overbought": 70,
+            "oversold": 30,
+            "nan_policy": "keep",
+            "anti_leakage": "off"
+          },
+          "position": { "x": 650, "y": 170 },
+          "visible": true
+        }
+      ],
+      "edges": [
+        { "id": "e1", "source": "ohlcv_btc", "target": "ma_cross", "source_port": "data", "target_port": "data" },
+        { "id": "e2", "source": "ma_cross", "target": "rsi_filter", "source_port": "data", "target_port": "data" }
+      ],
+      "lesson": {
+        "module": "TA02",
+        "title": "Seguimiento de tendencia híbrido con filtro de momentum",
+        "objective": "Combinar la reactividad de EMA(9) con la estabilidad de SMA(21) y filtrar entradas extremas con RSI de Wilder(14).",
+        "references": ["B01"],
+        "steps": [
+          {
+            "node_id": "ohlcv_btc",
+            "title": "Serie diaria BTC-USD",
+            "instruction": "Carga precios OHLCV diarios de Bitcoin.",
+            "expected": "Alta volatilidad ideal para observar cruces y zonas de sobrecompra.",
+            "question": "¿Por qué BTC-USD genera más señales falsas que un índice bursátil en mercados laterales?"
+          },
+          {
+            "node_id": "ma_cross",
+            "title": "Golden Cross y Death Cross",
+            "instruction": "Inspecciona las velas con los overlays EMA(9) y SMA(21) y los triángulos de cruce (+1 / −1).",
+            "expected": "Columnas ma_fast, ma_slow, ma_spread, ma_signal y ma_regime.",
+            "question": "¿Por qué usar una EMA rápida con una SMA lenta en lugar de dos SMA?"
+          },
+          {
+            "node_id": "rsi_filter",
+            "title": "Filtrar sobrecompra con RSI(14)",
+            "instruction": "Revisa el subpanel RSI con las bandas 70/30 y la columna rsi_filter_signal.",
+            "expected": "Long (+1) solo cuando ma_regime = 1 y RSI < 70; Short (−1) cuando ma_regime = −1 y RSI > 30.",
+            "question": "¿Qué ocurre en tendencias alcistas fuertes cuando RSI permanece sobre 70 varios días?"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "ta-03-vwap-bb-volume",
+    "module": "TA03",
+    "title": "Confirmación Institucional: VWAP, Bollinger y Volumen (AAPL)",
+    "category": "Análisis Técnico",
+    "description": "Evalúa reversiones a la media y rupturas en Apple combinando Bandas de Bollinger (20, 2.0σ), VWAP móvil (20) e indicadores institucionales de volumen (OBV, Volume Ratio > 1.5×, MFI y CMF).",
+    "tools": [
+      "Datos OHLCV (AAPL)",
+      "Bandas de Bollinger (20, 2σ)",
+      "VWAP (20)",
+      "Indicadores de volumen"
+    ],
+    "project": {
+      "schema_version": "1.0.0",
+      "title": "TA03 · VWAP, Bollinger y Volumen (AAPL)",
+      "nodes": [
+        {
+          "id": "ohlcv_aapl",
+          "type": "ohlcv",
+          "node_version": "1.0.0",
+          "label": "OHLCV AAPL",
+          "parameters": {
+            "ticker": "AAPL",
+            "interval": "1d",
+            "start": "2023-06-01",
+            "end": "2026-01-01",
+            "bars": 520
+          },
+          "position": { "x": 30, "y": 170 },
+          "visible": false
+        },
+        {
+          "id": "bb_node",
+          "type": "bollinger_bands",
+          "node_version": "1.0.0",
+          "label": "Bollinger (20, 2.0σ)",
+          "parameters": {
+            "column": "Close",
+            "window": 20,
+            "num_std": 2.0,
+            "nan_policy": "keep",
+            "anti_leakage": "off"
+          },
+          "position": { "x": 290, "y": 170 },
+          "visible": true
+        },
+        {
+          "id": "vwap_node",
+          "type": "vwap",
+          "node_version": "1.0.0",
+          "label": "VWAP móvil (20)",
+          "parameters": {
+            "window": 20,
+            "nan_policy": "keep",
+            "anti_leakage": "off"
+          },
+          "position": { "x": 550, "y": 170 },
+          "visible": true
+        },
+        {
+          "id": "vol_node",
+          "type": "volume_indicators",
+          "node_version": "1.0.0",
+          "label": "OBV · Vol Ratio · MFI/CMF",
+          "parameters": {
+            "vol_window": 20,
+            "mfi_window": 14,
+            "spike_threshold": 1.5,
+            "nan_policy": "keep",
+            "anti_leakage": "off"
+          },
+          "position": { "x": 810, "y": 170 },
+          "visible": true
+        }
+      ],
+      "edges": [
+        { "id": "e1", "source": "ohlcv_aapl", "target": "bb_node", "source_port": "data", "target_port": "data" },
+        { "id": "e2", "source": "bb_node", "target": "vwap_node", "source_port": "data", "target_port": "data" },
+        { "id": "e3", "source": "vwap_node", "target": "vol_node", "source_port": "data", "target_port": "data" }
+      ],
+      "lesson": {
+        "module": "TA03",
+        "title": "Confirmación de rupturas y compresión de volatilidad con volumen",
+        "objective": "Integrar volatilidad relativa (Bollinger %B y ancho), precio justo ponderado por volumen (VWAP) y presión institucional (OBV / Volume Ratio).",
+        "references": ["B01"],
+        "steps": [
+          {
+            "node_id": "bb_node",
+            "title": "Evaluar compresión y %B",
+            "instruction": "Revisa bb_width para identificar zonas de baja volatilidad y bb_pct_b > 1 o < 0.",
+            "expected": "Bandas superior, media e inferior superpuestas sobre las velas.",
+            "question": "¿Por qué una ruptura de la banda superior con bajo volumen suele fallar?"
+          },
+          {
+            "node_id": "vwap_node",
+            "title": "Referencia institucional VWAP",
+            "instruction": "Observa la distancia porcentual entre Close y VWAP(20).",
+            "expected": "Precio sobre VWAP sugiere sesgo comprador; bajo VWAP sugiere distribución.",
+            "question": "¿En qué se diferencia el VWAP móvil de una media móvil simple de 20 días?"
+          },
+          {
+            "node_id": "vol_node",
+            "title": "Confirmar con picos de volumen y CMF",
+            "instruction": "Revisa los picos vol_spike = 1 (Volume Ratio ≥ 1.5×), MFI y CMF junto a las bandas y VWAP.",
+            "expected": "Gráfico integrado con velas + Bollinger + VWAP + subpanel de volumen.",
+            "question": "¿Cómo se interpreta una divergencia donde el precio marca máximos pero el OBV cae?"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "ta-04-candles-macd-ml",
+    "module": "TA04",
+    "title": "Ingeniería de Features: Velas + MACD + RLA (Anti-Leakage TR/VA)",
+    "category": "Análisis Técnico",
+    "description": "Pipeline completo listo para econometría y ML sobre NAFTRAC.MX: extrae patrones de velas japonesas, MACD(12,26,9) y RLA móvil(10), aplica shift(1) anti-data-leakage, elimina warmup (drop) y divide entrenamiento/prueba.",
+    "tools": [
+      "Datos OHLCV (NAFTRAC.MX)",
+      "Patrones de velas",
+      "MACD (12, 26, 9)",
+      "RLA móvil (10)",
+      "Dividir muestra (TR/TE)"
+    ],
+    "project": {
+      "schema_version": "1.0.0",
+      "title": "TA04 · Velas + MACD + RLA (Anti-Leakage TR/TE)",
+      "nodes": [
+        {
+          "id": "ohlcv_naf",
+          "type": "ohlcv",
+          "node_version": "1.0.0",
+          "label": "OHLCV NAFTRAC.MX",
+          "parameters": {
+            "ticker": "NAFTRAC.MX",
+            "interval": "1d",
+            "start": "2023-01-01",
+            "end": "2026-01-01",
+            "bars": 520
+          },
+          "position": { "x": 30, "y": 170 },
+          "visible": false
+        },
+        {
+          "id": "candles",
+          "type": "candlestick_patterns",
+          "node_version": "1.0.0",
+          "label": "Velas Japonesas (shift 1)",
+          "parameters": {
+            "doji_threshold": 0.1,
+            "nan_policy": "keep",
+            "anti_leakage": "shift1"
+          },
+          "position": { "x": 270, "y": 170 },
+          "visible": true
+        },
+        {
+          "id": "macd_node",
+          "type": "macd",
+          "node_version": "1.0.0",
+          "label": "MACD(12,26,9) (shift 1)",
+          "parameters": {
+            "column": "Close",
+            "fast_period": 12,
+            "slow_period": 26,
+            "signal_period": 9,
+            "nan_policy": "keep",
+            "anti_leakage": "shift1"
+          },
+          "position": { "x": 510, "y": 170 },
+          "visible": true
+        },
+        {
+          "id": "rla_feat",
+          "type": "cumulative_log_return",
+          "node_version": "1.0.0",
+          "label": "RLA móvil 10 (drop + shift 1)",
+          "parameters": {
+            "column": "Close",
+            "input_mode": "price",
+            "window": 10,
+            "nan_policy": "drop",
+            "anti_leakage": "shift1"
+          },
+          "position": { "x": 750, "y": 170 },
+          "visible": true
+        },
+        {
+          "id": "split_tr",
+          "type": "split",
+          "node_version": "1.0.0",
+          "label": "Split 75% Train / 25% Test",
+          "parameters": {
+            "train_ratio": 0.75
+          },
+          "position": { "x": 990, "y": 170 },
+          "visible": true
+        }
+      ],
+      "edges": [
+        { "id": "e1", "source": "ohlcv_naf", "target": "candles", "source_port": "data", "target_port": "data" },
+        { "id": "e2", "source": "candles", "target": "macd_node", "source_port": "data", "target_port": "data" },
+        { "id": "e3", "source": "macd_node", "target": "rla_feat", "source_port": "data", "target_port": "data" },
+        { "id": "e4", "source": "rla_feat", "target": "split_tr", "source_port": "data", "target_port": "data" }
+      ],
+      "lesson": {
+        "module": "TA04",
+        "title": "Construcción sin fuga de información futura (look-ahead bias)",
+        "objective": "Construir una matriz X de características técnicas desplazadas (shift(1)) con limpieza de warmup y partición temporal TR/TE.",
+        "references": ["B01", "B22"],
+        "steps": [
+          {
+            "node_id": "candles",
+            "title": "Extraer anatomía y patrones de velas",
+            "instruction": "Verifica pat_doji, pat_hammer, pat_engulfing, morning/evening star y shooting star con shift(1) activo.",
+            "expected": "Los patrones detectados en t−1 quedan alineados con la fila t para predecir sin fuga.",
+            "question": "¿Por qué no es válido usar el patrón de la vela de cierre t para predecir el rendimiento del mismo día t?"
+          },
+          {
+            "node_id": "macd_node",
+            "title": "Momentum MACD desplazado",
+            "instruction": "Inspecciona el subpanel MACD (línea, señal, histograma y cruces) con insignia shift(1).",
+            "expected": "Warmup reportado = 33 filas (26 + 9 − 2) y desplazamiento causal aplicado.",
+            "question": "¿Cómo se vería afectado el R² si desactivas anti_leakage?"
+          },
+          {
+            "node_id": "rla_feat",
+            "title": "RLA móvil de 10 períodos y drop de NaN",
+            "instruction": "Observa el reporte de filas de warmup eliminadas al usar nan_policy = 'drop'.",
+            "expected": "Matriz de características sin valores nulos en rla, lista para OLS/Logit o redes neuronales.",
+            "question": "¿Por qué conviene eliminar el warmup antes de particionar en entrenamiento y prueba?"
+          },
+          {
+            "node_id": "split_tr",
+            "title": "Partición temporal estricta",
+            "instruction": "Verifica que la división sea cronológica (75% inicial entrenamiento, 25% final prueba reservada).",
+            "expected": "Conjunto de entrenamiento listo para conectar a OLS múltiple o Logit.",
+            "question": "¿Por qué está prohibido mezclar aleatoriamente (shuffle) filas en series financieras?"
+          }
+        ]
+      }
+    }
+  }
+]
