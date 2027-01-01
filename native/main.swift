@@ -185,6 +185,15 @@ final class Desktop: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUI
         context.restoreGState()
     }
 
+    private struct ReportPage: Decodable {
+        struct Link: Decodable {
+            let top, height: CGFloat
+            let target: Int
+        }
+        let top, height, width: CGFloat
+        let links: [Link]
+    }
+
     private func writeReport(to url:URL) async throws {
         let invalid = NSError(domain:"ECNMetrics",code:1,userInfo:[NSLocalizedDescriptionKey:"No se pudo generar el PDF del informe."])
         // A separate WebKit view keeps the report stable while the user scrolls or resizes.
@@ -211,31 +220,38 @@ final class Desktop: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUI
         guard let script = Bundle.main.url(forResource:"paginate",withExtension:"js") else { throw invalid }
         let layout = "const printableWidth=\(printableWidth), printableHeight=\(printableHeight);\n"
             + (try String(contentsOf:script,encoding:.utf8))
-        guard !view.isLoading, let sizes = try await view.evaluateJavaScript(layout) as? [NSNumber],
-              sizes.count >= 3 else {throw invalid}
-        let width = CGFloat(sizes[0].doubleValue)
-        let cuts = sizes.dropFirst().map { CGFloat($0.doubleValue) }
+        guard !view.isLoading, let layoutResult = try await view.evaluateJavaScript(layout) else {throw invalid}
+        let pages = try JSONDecoder().decode([ReportPage].self, from:JSONSerialization.data(withJSONObject:layoutResult))
+        guard !pages.isEmpty else { throw invalid }
         let buffer = NSMutableData()
         var paper = CGRect(x:0,y:0,width:595,height:842)
         guard let consumer = CGDataConsumer(data:buffer),
               let context = CGContext(consumer:consumer,mediaBox:&paper,nil) else { throw invalid }
         let version = Bundle.main.object(forInfoDictionaryKey:"CFBundleShortVersionString") as? String ?? ""
-        for (index, (top,bottom)) in zip(cuts,cuts.dropFirst()).enumerated() {
+        for (index, sheet) in pages.enumerated() {
             let config = WKPDFConfiguration()
-            config.rect = CGRect(x:0,y:top,width:width,height:bottom-top)
+            config.rect = CGRect(x:0,y:sheet.top,width:sheet.width,height:sheet.height)
             let data = try await view.pdf(configuration:config)
             guard let page = PDFDocument(data:data)?.page(at:0)?.pageRef else {throw invalid}
             context.beginPDFPage(nil)
-            drawPageHeaderAndFooter(context, version:version, page:index+1, total:cuts.count-1)
-            let scale = min(printableWidth / width, printableHeight / (bottom-top))
-            context.translateBy(x:(paper.width-width*scale)/2,y:789-(bottom-top)*scale)
+            drawPageHeaderAndFooter(context, version:version, page:index+1, total:pages.count)
+            let scale = min(printableWidth / sheet.width, printableHeight / sheet.height)
+            let left = (paper.width-sheet.width*scale)/2
+            let top = paper.height - 53
+            context.addDestination("page-\(index+1)" as CFString, at:CGPoint(x:0,y:paper.height))
+            for link in sheet.links {
+                let bounds = CGRect(x:left, y:top-(link.top+link.height)*scale,
+                                    width:sheet.width*scale, height:link.height*scale)
+                context.setDestination("page-\(link.target)" as CFString,for:bounds)
+            }
+            context.translateBy(x:left,y:top-sheet.height*scale)
             context.scaleBy(x:scale,y:scale)
-            context.clip(to:CGRect(x:0,y:0,width:width,height:bottom-top))
+            context.clip(to:CGRect(x:0,y:0,width:sheet.width,height:sheet.height))
             context.drawPDFPage(page)
             context.endPDFPage()
         }
         context.closePDF()
-        guard let pdf = PDFDocument(data:buffer as Data), pdf.pageCount == cuts.count-1,
+        guard let pdf = PDFDocument(data:buffer as Data), pdf.pageCount == pages.count,
               pdf.string?.contains("QL-ECNMetrics") == true else { throw invalid }
         try (buffer as Data).write(to:url,options:.atomic)
     }

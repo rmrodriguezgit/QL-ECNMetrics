@@ -495,7 +495,7 @@ export function ReportView({
 
         {pdfStatus && <p role="status" className="print:hidden text-sm">{pdfStatus}</p>}
         {/* Portada / Cabecera del reporte (como PDF pág. 1) */}
-        <header className="space-y-4 pb-5 border-b-2 border-[#e4edf5]/80 print:border-[#0f172a]">
+        <header data-has-objective={project.lesson?.objective ? "true" : undefined} className="space-y-4 pb-5 border-b-2 border-[#e4edf5]/80 print:border-[#0f172a]">
           {project.lesson?.module && (
             <div className="text-xs font-semibold tracking-widest uppercase text-[#6cc9ac] print:text-[#0f766e]">
               {project.lesson.module}

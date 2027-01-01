@@ -238,7 +238,26 @@ button:disabled {opacity:.4}
   .report-page table {width:100%;min-width:0 !important}
   .report-page :is(p,li,td,th,div,span,strong,h4) {color:#1e293b !important}
   .report-page :is(div,span):not(:has(> svg[role="img"])) {background-color:transparent !important}
-  .report-page svg[role="img"] {background-color:#0d1520 !important}
+  .report-page div:has(> svg), .report-page svg {background-color:#fff !important}
+  .report-page svg text {fill:#253e53 !important;font-weight:500}
+  .report-page svg :is([stroke="#1e2d42"],[stroke="#1a2738"],[stroke="#243549"]) {stroke:#cdd9e1}
+  .report-page svg :is([stroke="#354c66"],[stroke="#98b0c7"]) {stroke:#647989}
+  .report-page svg :is([stroke="#0d141e"],[stroke="#ffffff"]) {stroke:white}
+  .report-page svg [fill="#6cc9ac"] {fill:#006f70}
+  .report-page svg [stroke="#6cc9ac"] {stroke:#006f70}
+  .report-page svg [fill="#facc15"] {fill:#b9490b}
+  .report-page svg [stroke="#facc15"] {stroke:#b9490b}
+  .report-page svg [fill="#60a5fa"] {fill:#235da0}
+  .report-page svg [stroke="#60a5fa"] {stroke:#235da0}
+  .report-page svg [fill="#f87171"] {fill:#ad234a}
+  .report-page svg [stroke="#f87171"] {stroke:#ad234a}
+  .report-page svg :is([stroke="#2b3f57"],[stroke="#1c2b3d"]) {stroke:#ccd6df}
+  .report-page svg [stroke="#f87171"] {stroke:#ad234a}
+  .report-page svg [stroke="#a78bfa"] {stroke:#6843a9}
+  .report-page svg [fill="#a78bfa"] {fill:#6843a9}
+  .report-page svg rect:is([fill="#0b111b"],[fill="#0d141e"],[fill="#0d1520"],[fill="#101824"]) {fill:white}
+  .report-page [data-report-charts] span.inline-block.w-3 {background:#b9490b !important}
+  .report-page [data-report-charts] span.inline-block.rounded-sm {background:#d6ecea !important;border-color:#006f70 !important}
   .report-page table + table {margin-top:12px}
 }
 
@@ -266,3 +285,33 @@ button:disabled {opacity:.4}
   .report-page .overflow-x-auto {border:0 !important}
   .report-page footer {font-size:11px;line-height:1.45;color:#445f72 !important}
 }
+
+/* Standalone pages in the native PDF renderer. */
+.pdf-front {
+  position:absolute;left:0;width:800px;overflow:hidden;background:white;
+  color:#112f46;font-family:-apple-system,system-ui,sans-serif;
+  font-variant-numeric:tabular-nums;
+}
+.pdf-front .eyebrow {font-weight:650;letter-spacing:2.3px;font-size:14px;color:#006f69;text-transform:uppercase}
+.pdf-cover {display:flex;flex-direction:column;padding:68px 0 28px}
+.pdf-cover h1 {
+  margin:30px 0 22px;font-size:66px;line-height:1.06;letter-spacing:-2.8px;
+  font-weight:680;overflow-wrap:anywhere;text-wrap:balance;
+}
+.pdf-cover p {max-width:710px;font-size:20px;line-height:1.5;color:#435c71}
+.pdf-cover .contours {width:100%;height:285px;margin:auto 0;flex-shrink:0}
+.pdf-cover dl {margin:0;display:grid;grid-template-columns:1fr 1fr;gap:28px 40px}
+.pdf-cover dl div {border-top:1px solid #c3d5da;padding-top:14px}
+.pdf-cover dt {font-size:13px;color:#006f69;text-transform:uppercase;letter-spacing:1.5px;font-weight:650}
+.pdf-cover dd {font-size:18px;line-height:1.4;margin-top:6px;overflow-wrap:anywhere}
+.pdf-index {padding-top:30px}
+.pdf-index h1 {font-size:48px;letter-spacing:-1.5px;margin:8px 0 24px;font-weight:660}
+.pdf-index .index-head,.pdf-index .entry {display:grid;grid-template-columns:70px 1fr 70px;align-items:center}
+.pdf-index .index-head {color:#446475;letter-spacing:1px;font-size:12px;font-weight:650;padding-bottom:10px;border-bottom:2px solid #0c726d}
+.pdf-index .entry {font-size:18px;line-height:1.35;padding:14px 0;border-bottom:1px solid #dce5e9;overflow-wrap:anywhere}
+.pdf-index .entry b {color:#006b67;font-size:16px;font-weight:600}
+.pdf-index .entry strong,.pdf-index .index-head :last-child {text-align:right}
+.pdf-index .entry strong {font-weight:600}
+.pdf-index .section {font-weight:620;color:#123950}
+.pdf-index .section b {width:24px;height:2px;background:#0c726d}
+.pdf-index .entry span {display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
